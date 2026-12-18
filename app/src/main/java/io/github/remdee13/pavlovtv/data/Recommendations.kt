@@ -155,10 +155,23 @@ class RecommendationsRepository(private val context: Context) {
 
     fun open(activity: Activity, program: RecProgram): Boolean {
         val uri = program.intentUri ?: return launchPackage(activity, program.packageName)
-        return runCatching {
-            val intent = Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            activity.startActivity(intent)
-        }.isSuccess || launchPackage(activity, program.packageName)
+        val intent = runCatching { ownIntent(uri, program.packageName) }.getOrNull()
+        return intent != null && runCatching { activity.startActivity(intent) }.isSuccess ||
+            launchPackage(activity, program.packageName)
+    }
+
+    /**
+     * The card's link, but only into the app that published the row. Any app can write these
+     * rows, and PavlovTV starts the link with its own rights (it may install packages), so a
+     * link into another app, such as the package installer, would lend them those rights.
+     */
+    private fun ownIntent(uri: String, owner: String): Intent? {
+        if (owner.isEmpty()) return null
+        val intent = Intent.parseUri(uri, Intent.URI_INTENT_SCHEME)
+        val target = intent.component?.packageName ?: intent.`package`
+        if (target != null && target != owner) return null
+        intent.selector = null
+        return intent.setPackage(owner).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private fun launchPackage(activity: Activity, pkg: String): Boolean {

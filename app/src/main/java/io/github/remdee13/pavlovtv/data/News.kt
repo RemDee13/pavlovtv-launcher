@@ -305,16 +305,19 @@ object RssParser {
 
     private fun build(d: Draft, sourceName: String): NewsItem? {
         val title = clean(d.title ?: return null).takeIf { it.isNotBlank() } ?: return null
-        val raw = d.link?.trim()?.takeIf { it.startsWith("http") } ?: d.guid?.trim()?.takeIf { it.startsWith("http") } ?: ""
+        val raw = d.link?.trim()?.takeIf(::isWeb) ?: d.guid?.trim()?.takeIf(::isWeb) ?: ""
         val link = unwrapRedirect(raw)
         val rawDescription = d.description.orEmpty()
-        val image = (d.image ?: firstImage(rawDescription))?.let(::upgradeImage)
+        // A feed must not point the image loader at file:// or content:// pictures of the TV itself.
+        val image = (d.image?.trim()?.takeIf(::isWeb) ?: firstImage(rawDescription))?.let(::upgradeImage)
         val summary = clean(rawDescription).let { if (it.length > 420) it.take(417).trimEnd() + "…" else it }
         return NewsItem(title, summary.takeIf { it != title }.orEmpty(), link, image, d.source ?: sourceName, parseDate(d.date))
     }
 
+    private fun isWeb(url: String) = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+
     private val imgRegex = Regex("<img[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
-    private fun firstImage(html: String): String? = imgRegex.find(html)?.groupValues?.get(1)?.takeIf { it.startsWith("http") }
+    private fun firstImage(html: String): String? = imgRegex.find(html)?.groupValues?.get(1)?.takeIf(::isWeb)
 
     private fun looksLikeImageUrl(url: String): Boolean {
         val path = url.substringBefore('?').lowercase(Locale.ROOT)
@@ -324,7 +327,7 @@ object RssParser {
     /** Search results link through a click counter; the article itself is in its "url" parameter. */
     private fun unwrapRedirect(link: String): String {
         if (!link.contains("bing.com/news/apiclick", ignoreCase = true)) return link
-        return runCatching { android.net.Uri.parse(link).getQueryParameter("url") }.getOrNull()?.takeIf { it.startsWith("http") } ?: link
+        return runCatching { android.net.Uri.parse(link).getQueryParameter("url") }.getOrNull()?.takeIf(::isWeb) ?: link
     }
 
     /** BBC sends 240px thumbnails; their CDN serves any width from the same path. Bing sizes on request. */

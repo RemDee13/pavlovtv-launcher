@@ -15,6 +15,7 @@ import okhttp3.Cache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody
 import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
@@ -46,7 +47,8 @@ class Http(context: Context) {
     suspend fun getString(url: String): String = withContext(Dispatchers.IO) {
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-            response.body?.string() ?: throw IOException("Empty body for $url")
+            val body = response.body ?: throw IOException("Empty body for $url")
+            String(body.limitedBytes(url), body.contentType()?.charset() ?: Charsets.UTF_8).removePrefix("\uFEFF")
         }
     }
 
@@ -56,8 +58,19 @@ class Http(context: Context) {
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
             val body = response.body ?: throw IOException("Empty body for $url")
             val charset = body.contentType()?.charset()?.name()
-            body.bytes() to charset
+            body.limitedBytes(url) to charset
         }
+    }
+
+    /**
+     * The whole body, but never more than [MAX_BODY] after unzipping: a feed or site that sends
+     * an endless or gzip-bombed answer must not take all the memory of a 1 GB TV.
+     */
+    private fun ResponseBody.limitedBytes(url: String): ByteArray {
+        if (contentLength() > MAX_BODY) throw IOException("Too large: $url")
+        val source = source()
+        if (source.request(MAX_BODY + 1)) throw IOException("Too large: $url")
+        return source.buffer.readByteArray()
     }
 
     /**
@@ -78,6 +91,8 @@ class Http(context: Context) {
     suspend fun getJson(url: String): JsonElement = json.parseToJsonElement(getString(url))
 
     companion object {
+        /** Biggest answer [getString] and [getBytes] read: far above any feed, API answer or photo they fetch. */
+        private const val MAX_BODY = 8L * 1024 * 1024
         const val REPO_URL = "https://github.com/RemDee13/pavlovtv-launcher"
         val USER_AGENT = "PavlovTV/${BuildConfig.VERSION_NAME} (Android TV launcher; +$REPO_URL)"
         val json = Json { ignoreUnknownKeys = true; isLenient = true; explicitNulls = false }

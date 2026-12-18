@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -14,13 +16,15 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Tiny web server for the local network, used to send things from a phone to the TV
  * (photos, news links). Typing on a TV remote is slow; a phone keyboard is not.
  *
  * The phone opens http://<tv-ip>:<port>/<token>. The random token keeps other people on the
- * same Wi-Fi out. A server only runs while the matching TV screen is open.
+ * same Wi-Fi out. A server only runs while the matching TV screen is open, listens on the
+ * home network's IPv4 address only (not on a public IPv6 one), and serves a few phones at a time.
  *
  * [handle] receives the path after the token: "" for the page itself, "upload" for
  * "/<token>/upload", and so on.
@@ -46,22 +50,37 @@ class LanServer(
     }
     private var socket: ServerSocket? = null
     private var job: Job? = null
+    private val clients = AtomicInteger()
+    /** Bodies are held in memory: only a couple at once, whatever a phone or a stranger sends. */
+    private val bodies = Semaphore(MAX_BODIES)
 
     /** Starts listening and returns the address to show as a QR code, or null without a network. */
     fun start(scope: CoroutineScope): String? {
-        val ip = localIpAddress() ?: return null
+        val address = localAddress() ?: return null
         val server = ServerSocket().apply {
             reuseAddress = true
-            runCatching { bind(InetSocketAddress(PREFERRED_PORT)) }.onFailure { bind(InetSocketAddress(0)) }
+            runCatching { bind(InetSocketAddress(address, PREFERRED_PORT)) }.onFailure { bind(InetSocketAddress(address, 0)) }
         }
         socket = server
         job = scope.launch(Dispatchers.IO) {
             while (isActive && !server.isClosed) {
                 val client = runCatching { server.accept() }.getOrNull() ?: break
-                launch { runCatching { client.use { serve(it) } } }
+                // Each client holds a thread: a flood must not starve the rest of the app.
+                if (clients.incrementAndGet() > MAX_CLIENTS) {
+                    clients.decrementAndGet()
+                    runCatching { client.close() }
+                    continue
+                }
+                launch {
+                    try {
+                        runCatching { client.use { serve(it) } }
+                    } finally {
+                        clients.decrementAndGet()
+                    }
+                }
             }
         }
-        return "http://$ip:${server.localPort}/$token"
+        return "http://${address.hostAddress}:${server.localPort}/$token"
     }
 
     fun stop() {
@@ -93,15 +112,17 @@ class LanServer(
             else -> return respond(out, Response.text(404, "not found"))
         }
         if (length < 0 || length > maxBody) return respond(out, Response.text(413, "too large"))
-        val body = ByteArray(length)
-        var read = 0
-        while (read < length) {
-            val n = input.read(body, read, length - read)
-            if (n < 0) break
-            read += n
+        bodies.withPermit {
+            val body = ByteArray(length)
+            var read = 0
+            while (read < length) {
+                val n = input.read(body, read, length - read)
+                if (n < 0) break
+                read += n
+            }
+            if (read < length) return respond(out, Response.text(400, "incomplete"))
+            respond(out, handle(Request(parts[0], path, body)))
         }
-        if (read < length) return respond(out, Response.text(400, "incomplete"))
-        respond(out, handle(Request(parts[0], path, body)))
     }
 
     private fun readLine(input: InputStream): String? {
@@ -129,6 +150,8 @@ class LanServer(
 
     companion object {
         private const val PREFERRED_PORT = 8765
+        private const val MAX_CLIENTS = 16
+        private const val MAX_BODIES = 2
 
         /** Escapes text for HTML. */
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -147,13 +170,12 @@ input[type=text]{box-sizing:border-box;width:100%;margin-top:16px;padding:15px 1
 ul{padding-left:20px;margin:12px 0 0;opacity:.9}li{margin:4px 0}
 """
 
-        fun localIpAddress(): String? = runCatching {
+        private fun localAddress(): Inet4Address? = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
                 .filter { it.isUp && !it.isLoopback }
                 .sortedBy { if (it.name.startsWith("wlan") || it.name.startsWith("eth")) 0 else 1 }
                 .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-                ?.hostAddress
+                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress } as Inet4Address?
         }.getOrNull()
     }
 }
