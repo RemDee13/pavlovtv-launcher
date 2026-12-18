@@ -46,6 +46,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.data.AppLocale
 import io.github.remdee13.pavlovtv.data.LauncherSettings
@@ -187,8 +190,30 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
         }
     }
 
+    // onResume refreshes on the way in; this keeps a home screen that stays open for hours current.
+    // Stopped while another app or the screensaver is in front.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(STALE_CHECK_MS)
+                vm.refreshStale()
+            }
+        }
+    }
+
     BackHandler(enabled = layer == null && appOptions == null && moving == null) {
         scope.launch { listState.animateScrollToItem(0) }
+    }
+
+    // Shared by the home button and Settings → About.
+    val runUpdate: () -> Unit = remember {
+        {
+            if (!graph.updates.install()) {
+                Toast.makeText(activity, R.string.update_permission_hint, Toast.LENGTH_LONG).show()
+                graph.updates.openPermissionScreen(activity)
+            }
+        }
     }
 
     val homeActions = remember {
@@ -204,6 +229,14 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             appOptions = { appOptions = it },
             openProgram = { graph.recommendations.open(activity, it) },
             requestRecPermission = { runCatching { recPermission.launch(RecommendationsRepository.PERMISSION) } },
+            openInput = { source ->
+                if (!graph.inputs.open(activity, source)) Toast.makeText(activity, R.string.input_open_failed, Toast.LENGTH_SHORT).show()
+            },
+            openInputPicker = {
+                if (!graph.inputs.openPicker(activity)) Toast.makeText(activity, R.string.input_open_failed, Toast.LENGTH_SHORT).show()
+            },
+            update = runUpdate,
+            toggleFavorite = { vm.toggleFavoriteWallpaper { favoriteToast(activity, it) } },
         )
     }
 
@@ -249,6 +282,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                         },
                         previewScreensaver = { layer = Layer.SaverPreview },
                         requestRecPermission = { runCatching { recPermission.launch(RecommendationsRepository.PERMISSION) } },
+                        installUpdate = runUpdate,
                         setLanguage = { tag ->
                             AppLocale.store(activity, tag)
                             activity.intent.putExtra(EXTRA_REOPEN_SETTINGS, SettingsPage.LANGUAGE.name)
@@ -324,3 +358,16 @@ private fun SaverPreview(vm: LauncherViewModel, onBack: () -> Unit) {
 }
 
 private const val EXTRA_REOPEN_SETTINGS = "io.github.remdee13.pavlovtv.REOPEN_SETTINGS"
+
+/** How often an open home screen or screensaver checks for old weather and news. */
+/** [result]: true saved, false removed, null failed to download. */
+internal fun favoriteToast(context: android.content.Context, result: Boolean?) {
+    val text = when (result) {
+        true -> R.string.fav_saved
+        false -> R.string.fav_removed
+        null -> R.string.fav_failed
+    }
+    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+}
+
+internal const val STALE_CHECK_MS = 10 * 60_000L

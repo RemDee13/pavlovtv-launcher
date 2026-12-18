@@ -49,6 +49,8 @@ data class WallpaperConfig(
     val online: OnlineSource = OnlineSource.BING,
     val gradient: Int = 0,
     val photoPath: String = "",
+    /** Favorites as wallpaper: move to the next one every day, in order. Off: [photoPath] stays. */
+    val photoDaily: Boolean = false,
     val url: String = "",
     /** Extra darkening on top of the wallpaper, 0..80 percent. */
     val dim: Int = 20,
@@ -102,6 +104,10 @@ data class LauncherSettings(
     val hiddenChannels: List<Long> = emptyList(),
     /** Show only the "Continue watching" row and hide every app's own rows. */
     val recOnlyWatchNext: Boolean = false,
+    /** Buttons for the TV's own inputs (TV, HDMI, AV) at the bottom of home. */
+    val showInputs: Boolean = true,
+    /** Ask GitHub for a new version twice a day. Nothing installs without the user. */
+    val checkUpdates: Boolean = true,
     // Looks
     val wallpaper: WallpaperConfig = WallpaperConfig(),
     val screensaver: ScreensaverConfig = ScreensaverConfig(),

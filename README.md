@@ -213,8 +213,14 @@ Use your TV's IP address instead of `192.168.1.50`. You'll find it in Android se
 
 </details>
 
+### Updates
+
+PavlovTV checks GitHub for a new version twice a day. When there is one, an **Update to …** button appears at the top of the home screen: press it, and confirm the installation. The first time, Android asks you to allow PavlovTV in **Unknown sources**; turn it on and come back, the update goes on by itself. On Android 12 and newer, later updates install without the extra prompt.
+
+The update is downloaded from this repository's releases and installed only if it is signed with the same key as your copy. Versions before 0.3.0 have no updater: install 0.3.0 once by hand.
+
 <details>
-<summary><b>Keep it updated automatically with Obtainium</b></summary>
+<summary><b>Or keep it updated with Obtainium</b></summary>
 
 [Obtainium](https://github.com/ImranR98/Obtainium) installs updates straight from GitHub Releases. Add this address as a new app:
 
@@ -280,6 +286,7 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Wallpapers | Bing, Lorem Picsum, Wikimedia Commons, Art Institute of Chicago, NASA | You chose that source |
 | Headlines | Only the feeds and sites you chose, plus Bing News for topics you search | News widget is on |
 | Photos and links from your phone | A small web page served by the TV itself, on your Wi-Fi only | While that screen is open |
+| New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
 
 Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, and asking Android to uninstall an app when you pick **Uninstall**.
 
@@ -324,7 +331,7 @@ Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good pa
 | Wikimedia Commons | Picture of the day | CC BY-SA and others, credited on screen |
 | Art Institute of Chicago | Public-domain paintings | CC0 |
 | NASA Image Library | Space and Earth photos | NASA media guidelines |
-| My photos | From your phone over Wi-Fi, or from a USB drive | Yours |
+| Favorites | Pictures you saved with the heart, photos from your phone over Wi-Fi or from a USB drive | Yours, or as the source allows |
 | Link | Any picture on the internet | Depends on the picture |
 
 <br>
@@ -388,6 +395,20 @@ Yes. Settings → News → Topics switches on ready-made feeds for AI, technolog
 <summary><b>Can I use my own photos as wallpaper?</b></summary>
 
 Yes. Open Settings → Wallpaper → Send a photo from your phone, scan the QR code and pick photos. The phone and the TV must be on the same Wi-Fi. You can also load pictures from a USB drive or paste a link.
+
+</details>
+
+<details>
+<summary><b>Can I keep a picture I like instead of a random one?</b></summary>
+
+Yes. Press the heart at the top of the home screen to save the wallpaper to **Favorites**; it is kept on the TV and works offline. Online sources still change by themselves, as before. To choose instead, open Settings → Wallpaper: under an online source, pick one of today's pictures and it stays on the wallpaper; or choose **Favorites** and either keep one, or let them change every day in order. The screensaver can show your favorites too.
+
+</details>
+
+<details>
+<summary><b>Can I switch to HDMI or AV from PavlovTV?</b></summary>
+
+Yes, on TVs (not on TV boxes). The **Inputs** row at the bottom of the home screen has a button for the tuner, every HDMI port and AV, with the names you gave them in the TV settings. **All inputs** opens the TV's own input list. You can hide the row in Settings → Home screen.
 
 </details>
 

@@ -21,8 +21,9 @@ import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+/** [thumb]: a small copy for the picture picker, when the source offers one. */
 @Serializable
-data class RemoteImage(val url: String, val caption: String = "")
+data class RemoteImage(val url: String, val caption: String = "", val thumb: String = "")
 
 @Serializable
 private data class FeedCache(val source: OnlineSource, val day: String, val images: List<RemoteImage>)
@@ -63,7 +64,7 @@ class ImageFeeds(context: Context, private val http: Http) {
         return root["images"]!!.jsonArray.mapNotNull { element ->
             val o = element.jsonObject
             val base = o.str("urlbase") ?: return@mapNotNull null
-            RemoteImage("https://www.bing.com${base}_1920x1080.jpg", o.str("copyright").orEmpty())
+            RemoteImage("https://www.bing.com${base}_1920x1080.jpg", o.str("copyright").orEmpty(), "https://www.bing.com${base}_400x240.jpg")
         }
     }
 
@@ -76,7 +77,7 @@ class ImageFeeds(context: Context, private val http: Http) {
             val width = o.num("width") ?: 0.0
             val height = o.num("height") ?: 1.0
             if (width < height) return@mapNotNull null // landscape only
-            RemoteImage("https://picsum.photos/id/$id/1920/1080", "${o.str("author").orEmpty()} · Unsplash")
+            RemoteImage("https://picsum.photos/id/$id/1920/1080", "${o.str("author").orEmpty()} · Unsplash", "https://picsum.photos/id/$id/384/216")
         }
     }
 
@@ -118,7 +119,12 @@ class ImageFeeds(context: Context, private val http: Http) {
         val caption = listOf(description.take(140), listOf(artist, license).filter { it.isNotBlank() }.joinToString(" · "))
             .filter { it.isNotBlank() }
             .joinToString(" — ")
-        return RemoteImage(url, caption)
+        // upload.wikimedia.org/wikipedia/<wiki>/a/ab/File.jpg → .../<wiki>/thumb/a/ab/File.jpg/400px-File.jpg
+        val thumb = Regex("^(https://upload\\.wikimedia\\.org/wikipedia/[^/]+)/([0-9a-f]/[0-9a-f]{2})/([^/]+)$").find(source)
+            ?.takeIf { width > 400 }
+            ?.destructured?.let { (root, hash, file) -> "$root/thumb/$hash/$file/400px-$file" }
+            .orEmpty()
+        return RemoteImage(url, caption, thumb)
     }
 
     private suspend fun art(): List<RemoteImage> {
@@ -134,7 +140,7 @@ class ImageFeeds(context: Context, private val http: Http) {
             val h = thumb.num("height") ?: return@mapNotNull null
             if (w < h * 1.15) return@mapNotNull null
             val caption = listOfNotNull(o.str("title"), o.str("artist_title")).joinToString(" — ") + " · Art Institute of Chicago"
-            RemoteImage("https://www.artic.edu/iiif/2/$imageId/full/1686,/0/default.jpg", caption)
+            RemoteImage("https://www.artic.edu/iiif/2/$imageId/full/1686,/0/default.jpg", caption, "https://www.artic.edu/iiif/2/$imageId/full/400,/0/default.jpg")
         }.shuffled().take(40)
     }
 
@@ -155,7 +161,8 @@ class ImageFeeds(context: Context, private val http: Http) {
             }
             val best = sized.filter { (_, w, h) -> w >= 1600 && w >= h * 1.3 }.minByOrNull { it.second } ?: return@mapNotNull null
             val caption = listOfNotNull(data.str("title"), data.str("center")).joinToString(" · ") + " · NASA"
-            RemoteImage(best.first, caption)
+            val thumb = sized.filter { (_, w, _) -> w >= 320 }.minByOrNull { it.second }?.first.orEmpty()
+            RemoteImage(best.first, caption, thumb)
         }.shuffled().take(40)
     }
 

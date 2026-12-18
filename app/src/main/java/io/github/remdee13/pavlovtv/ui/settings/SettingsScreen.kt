@@ -47,6 +47,12 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SystemUpdateAlt
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.runtime.produceState
+import io.github.remdee13.pavlovtv.favoriteToast
+import io.github.remdee13.pavlovtv.wallpaper.RemoteImage
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material.icons.outlined.Wallpaper
@@ -84,6 +90,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import io.github.remdee13.pavlovtv.BuildConfig
+import io.github.remdee13.pavlovtv.ui.updateStatusText
+import io.github.remdee13.pavlovtv.update.UpdatePhase
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.data.AppLocale
 import io.github.remdee13.pavlovtv.data.ClockStyle
@@ -133,6 +141,7 @@ class SettingsActions(
     val openHomeSettings: () -> Unit,
     val previewScreensaver: () -> Unit,
     val requestRecPermission: () -> Unit,
+    val installUpdate: () -> Unit,
     val setLanguage: (String) -> Unit,
 )
 
@@ -234,7 +243,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
                         SettingsPage.HOME -> homePage(vm, s, actions)
                         SettingsPage.APPS -> appsPage(vm)
                         SettingsPage.LANGUAGE -> languagePage(actions)
-                        SettingsPage.ABOUT -> aboutPage()
+                        SettingsPage.ABOUT -> aboutPage(vm, s, actions)
                     }
                 }
             }
@@ -403,6 +412,8 @@ private fun LazyListScope.wallpaperPage(vm: LauncherViewModel, s: LauncherSettin
     }
     if (w.kind == WallpaperKind.ONLINE) {
         item { SettingRow(stringResource(R.string.wallpaper_next), onClick = { vm.nextWallpaper() }, icon = Icons.Outlined.SkipNext) }
+        item { FavoriteRow(vm) }
+        item(key = "gallery_${w.online}") { OnlineGallery(vm, w.online) }
     }
     item {
         ChoiceRow(stringResource(R.string.source_photos), w.kind == WallpaperKind.PHOTO, {
@@ -410,11 +421,78 @@ private fun LazyListScope.wallpaperPage(vm: LauncherViewModel, s: LauncherSettin
             vm.update { it.copy(wallpaper = it.wallpaper.copy(kind = WallpaperKind.PHOTO, photoPath = it.wallpaper.photoPath.ifEmpty { first?.absolutePath.orEmpty() })) }
         }, subtitle = stringResource(R.string.source_photos_hint))
     }
+    if (w.kind == WallpaperKind.PHOTO) {
+        item {
+            ToggleRow(stringResource(R.string.fav_daily), w.photoDaily, { v -> vm.setFavoritesDaily(v) }, subtitle = stringResource(R.string.fav_daily_hint))
+        }
+        item {
+            val photos by vm.photos.collectAsState()
+            if (photos.size > 1) SettingRow(stringResource(R.string.fav_next), onClick = { vm.nextFavorite() }, icon = Icons.Outlined.SkipNext)
+        }
+    }
     item { SettingRow(stringResource(R.string.wallpaper_from_phone), onClick = { open(SettingsDialog.Upload) }, icon = Icons.Outlined.PhoneAndroid, subtitle = stringResource(R.string.wallpaper_from_phone_hint)) }
     item { SettingRow(stringResource(R.string.wallpaper_from_storage), onClick = { open(SettingsDialog.Storage) }, icon = Icons.Outlined.Usb) }
     item { PhotoStrip(vm, s) }
     item {
         ChoiceRow(stringResource(R.string.source_url), w.kind == WallpaperKind.URL, { open(SettingsDialog.WallpaperUrl) }, subtitle = w.url.ifEmpty { stringResource(R.string.source_url_hint) }, icon = Icons.Outlined.Link)
+    }
+}
+
+/** Heart for the online picture on screen. */
+@Composable
+private fun FavoriteRow(vm: LauncherViewModel) {
+    val current by vm.wallpaper.collectAsState()
+    val favorites by vm.favoriteUrls.collectAsState()
+    val context = LocalContext.current
+    val url = (current as? WallpaperModel.Image)?.data as? String ?: return
+    val saved = url in favorites
+    SettingRow(
+        stringResource(if (saved) R.string.fav_remove else R.string.fav_add),
+        onClick = { vm.toggleFavoriteWallpaper { favoriteToast(context, it) } },
+        icon = if (saved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+    )
+}
+
+/** Today's pictures of the online source: pick the one you want instead of a random one. */
+@Composable
+private fun OnlineGallery(vm: LauncherViewModel, source: OnlineSource) {
+    val pictures by produceState(emptyList<RemoteImage>(), source) { value = vm.onlinePictures(source) }
+    val favorites by vm.favoriteUrls.collectAsState()
+    val context = LocalContext.current
+    if (pictures.isEmpty()) return
+    Column {
+        Hint(stringResource(R.string.wallpaper_gallery_hint))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+            items(pictures, key = { it.url }) { picture ->
+                GlassCard(
+                    onClick = {
+                        vm.useOnlinePicture(picture) { ok ->
+                            Toast.makeText(context, if (ok) R.string.wallpaper_set else R.string.fav_failed, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onLongClick = { vm.toggleFavorite(picture) { favoriteToast(context, it) } },
+                    modifier = Modifier.size(128.dp, 72.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    focusedScale = 1.08f,
+                    rimOnTop = true,
+                ) {
+                    AsyncImage(
+                        picture.thumb.ifEmpty { picture.url },
+                        contentDescription = picture.caption,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)),
+                    )
+                    if (picture.url in favorites) {
+                        Icon(
+                            Icons.Filled.Favorite,
+                            contentDescription = null,
+                            tint = Palette.Accent,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -658,6 +736,7 @@ private fun LazyListScope.homePage(vm: LauncherViewModel, s: LauncherSettings, a
     item { ToggleRow(stringResource(R.string.settings_rates), s.showRates, { v -> vm.update { it.copy(showRates = v) } }) }
     item { ToggleRow(stringResource(R.string.settings_news), s.showNews, { v -> vm.update { it.copy(showNews = v) } }) }
     item { ToggleRow(stringResource(R.string.home_phone_apps), s.showPhoneApps, { v -> vm.update { it.copy(showPhoneApps = v) } }, subtitle = stringResource(R.string.home_phone_apps_hint)) }
+    item { ToggleRow(stringResource(R.string.home_inputs_show), s.showInputs, { v -> vm.update { it.copy(showInputs = v) } }, subtitle = stringResource(R.string.home_inputs_hint)) }
     item { PageHeader(stringResource(R.string.recs_title)) }
     item { ToggleRow(stringResource(R.string.recs_show), s.showRecommendations, { v -> vm.update { it.copy(showRecommendations = v) } }, subtitle = stringResource(R.string.recs_hint)) }
     item {
@@ -732,7 +811,7 @@ private fun LazyListScope.languagePage(actions: SettingsActions) {
     }
 }
 
-private fun LazyListScope.aboutPage() {
+private fun LazyListScope.aboutPage(vm: LauncherViewModel, s: LauncherSettings, actions: SettingsActions) {
     item {
         Row(verticalAlignment = Alignment.CenterVertically) {
             QrCode(Http.REPO_URL, Modifier.size(132.dp))
@@ -743,6 +822,41 @@ private fun LazyListScope.aboutPage() {
                 Text(Http.REPO_URL, style = Type.small, color = Palette.Accent)
                 Text(stringResource(R.string.about_license), style = Type.small, color = Palette.TextTertiary)
             }
+        }
+    }
+    item { PageHeader(stringResource(R.string.update_title)) }
+    if (!vm.updatesSupported) {
+        item { Hint(stringResource(R.string.update_debug)) }
+    } else {
+        item {
+            val state by vm.update.collectAsState()
+            val (title, subtitle) = updateStatusText(state)
+            SettingRow(
+                title = title,
+                subtitle = subtitle,
+                icon = Icons.Outlined.SystemUpdateAlt,
+                onClick = {
+                    when (state.phase) {
+                        UpdatePhase.CHECKING, UpdatePhase.DOWNLOADING -> Unit
+                        UpdatePhase.AVAILABLE, UpdatePhase.NEEDS_PERMISSION, UpdatePhase.INSTALLING -> actions.installUpdate()
+                        UpdatePhase.FAILED -> if (state.release != null) actions.installUpdate() else vm.checkForUpdate()
+                        UpdatePhase.IDLE, UpdatePhase.UP_TO_DATE -> vm.checkForUpdate()
+                    }
+                },
+            )
+        }
+        item {
+            val state by vm.update.collectAsState()
+            val notes = state.release?.notes.orEmpty()
+            if (notes.isNotEmpty() && state.phase != UpdatePhase.UP_TO_DATE) Hint(notes)
+        }
+        item {
+            ToggleRow(
+                stringResource(R.string.update_auto),
+                s.checkUpdates,
+                { v -> vm.update { it.copy(checkUpdates = v) } },
+                subtitle = stringResource(R.string.update_auto_hint),
+            )
         }
     }
     item { PageHeader(stringResource(R.string.about_sources)) }

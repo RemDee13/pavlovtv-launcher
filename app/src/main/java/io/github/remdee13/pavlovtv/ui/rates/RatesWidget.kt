@@ -41,6 +41,9 @@ import io.github.remdee13.pavlovtv.ui.theme.Palette
 import io.github.remdee13.pavlovtv.ui.theme.Type
 import io.github.remdee13.pavlovtv.ui.widgets.WidgetHeight
 import io.github.remdee13.pavlovtv.ui.widgets.WidgetShape
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import java.text.NumberFormat
@@ -106,11 +109,15 @@ fun pairTitle(id: String, locale: Locale): String {
 @Composable
 fun rememberFavoriteRates(quotes: StateFlow<Map<String, RateSeries>>, refresh: suspend (List<String>) -> Unit, ids: List<String>): List<Pair<String, RateSeries?>> {
     val map by quotes.collectAsState()
-    LaunchedEffect(ids) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(ids, lifecycle) {
         if (ids.isEmpty()) return@LaunchedEffect
-        while (true) {
-            refresh(ids)
-            delay(5 * 60_000L)
+        // Only while the launcher or the screensaver is on screen: no traffic under a video app.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                refresh(ids)
+                delay(5 * 60_000L)
+            }
         }
     }
     return ids.map { it to map[it] }

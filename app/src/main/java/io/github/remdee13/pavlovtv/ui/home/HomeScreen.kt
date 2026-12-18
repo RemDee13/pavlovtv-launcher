@@ -23,7 +23,11 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SystemUpdateAlt
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,6 +61,7 @@ import io.github.remdee13.pavlovtv.data.rateIds
 import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.data.RecProgram
 import io.github.remdee13.pavlovtv.data.RecStatus
+import io.github.remdee13.pavlovtv.data.TvSource
 import io.github.remdee13.pavlovtv.ui.LauncherViewModel
 import io.github.remdee13.pavlovtv.ui.components.FocusMemory
 import io.github.remdee13.pavlovtv.ui.components.GlassButton
@@ -69,6 +74,7 @@ import io.github.remdee13.pavlovtv.ui.longDate
 import io.github.remdee13.pavlovtv.ui.theme.Palette
 import io.github.remdee13.pavlovtv.ui.theme.Type
 import io.github.remdee13.pavlovtv.ui.timeText
+import io.github.remdee13.pavlovtv.ui.updateButtonText
 import io.github.remdee13.pavlovtv.ui.rates.RatesWidget
 import io.github.remdee13.pavlovtv.ui.rates.RatesWidgetWidth
 import io.github.remdee13.pavlovtv.ui.rates.rememberFavoriteRates
@@ -95,6 +101,12 @@ class HomeActions(
     val appOptions: (AppEntry) -> Unit,
     val openProgram: (RecProgram) -> Unit,
     val requestRecPermission: () -> Unit,
+    val openInput: (TvSource) -> Unit,
+    val openInputPicker: () -> Unit,
+    /** Download and install the new version from GitHub. */
+    val update: () -> Unit,
+    /** Heart on the online wallpaper: save it to favorites or take it out. */
+    val toggleFavorite: () -> Unit,
 )
 
 /** Keeps the focused row about a third from the top, like the stock TV home screens. */
@@ -127,6 +139,9 @@ fun HomeScreen(
     val recRows by vm.recRows.collectAsState()
     val recStatus by vm.recStatus.collectAsState()
     val wallpaper by vm.wallpaper.collectAsState()
+    val inputs by vm.inputs.collectAsState()
+    val update by vm.update.collectAsState()
+    val favoriteUrls by vm.favoriteUrls.collectAsState()
     val context = LocalContext.current
 
     var newsIndex by remember { mutableIntStateOf(0) }
@@ -174,7 +189,12 @@ fun HomeScreen(
             contentPadding = PaddingValues(top = 26.dp, bottom = 60.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            item(key = "top") { TopBar(settings.use24h, (wallpaper as? WallpaperModel.Image)?.caption.orEmpty(), actions) }
+            item(key = "top") {
+                val image = wallpaper as? WallpaperModel.Image
+                // Only pictures from the internet can be saved; favorites themselves are files already.
+                val favorite = (image?.data as? String)?.let { it in favoriteUrls }
+                TopBar(settings.use24h, image?.caption.orEmpty(), updateButtonText(update), favorite, actions)
+            }
 
             if (settings.showWeather || settings.showRates || settings.showNews) {
                 item(key = "widgets") {
@@ -296,12 +316,48 @@ fun HomeScreen(
                     }
                 }
             }
+
+            // The TV's own inputs, last: TV, HDMI, AV. TV boxes have none, so the row stays away there.
+            if (inputs.isNotEmpty()) {
+                item(key = "inputs") {
+                    val titles = inputTitles(inputs)
+                    val notConnected = stringResource(R.string.input_not_connected)
+                    Column {
+                        SectionTitle(stringResource(R.string.home_inputs), Modifier.padding(horizontal = ScreenPadding))
+                        Spacer(Modifier.height(12.dp))
+                        LazyRow(
+                            modifier = Modifier.focusRestorer(),
+                            contentPadding = PaddingValues(horizontal = ScreenPadding),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            itemsIndexed(inputs, key = { _, source -> source.id }) { index, source ->
+                                InputTile(
+                                    title = titles[index],
+                                    icon = inputIcon(source.kind),
+                                    onClick = { actions.openInput(source) },
+                                    subtitle = source.device ?: notConnected.takeIf { !source.connected },
+                                    dimmed = !source.connected,
+                                )
+                            }
+                            if (vm.hasInputPicker) {
+                                item(key = "all_inputs") {
+                                    InputTile(
+                                        title = stringResource(R.string.input_all),
+                                        icon = Icons.Outlined.MoreHoriz,
+                                        onClick = actions.openInputPicker,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun TopBar(use24h: Boolean, caption: String, actions: HomeActions) {
+private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favorite: Boolean?, actions: HomeActions) {
     val now by rememberNow(1000L)
     val locale = currentLocale()
     val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
@@ -323,6 +379,18 @@ private fun TopBar(use24h: Boolean, caption: String, actions: HomeActions) {
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f).padding(start = 32.dp, end = 20.dp),
         )
+        if (updateText != null) {
+            GlassButton(updateText, actions.update, icon = Icons.Outlined.SystemUpdateAlt, accent = true)
+            Spacer(Modifier.width(14.dp))
+        }
+        if (favorite != null) {
+            GlassIconButton(
+                if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                stringResource(if (favorite) R.string.fav_remove else R.string.fav_add),
+                actions.toggleFavorite,
+            )
+            Spacer(Modifier.width(14.dp))
+        }
         GlassIconButton(Icons.Outlined.Tune, stringResource(R.string.action_launcher_settings), actions.openLauncherSettings)
         Spacer(Modifier.width(14.dp))
         GlassIconButton(Icons.Outlined.Settings, stringResource(R.string.action_system_settings), actions.openSystemSettings)

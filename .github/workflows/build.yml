@@ -49,6 +49,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check that the tag matches the app version
+        run: |
+          # Installed copies update themselves only to a higher versionCode, and they compare the
+          # tag with their own versionName: a tag that does not match would offer a broken update.
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "v$name" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $name. Raise versionName and versionCode in app/build.gradle.kts, then tag v<versionName>."
+            exit 1
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

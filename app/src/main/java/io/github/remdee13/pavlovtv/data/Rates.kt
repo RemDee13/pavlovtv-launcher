@@ -1,5 +1,7 @@
 package io.github.remdee13.pavlovtv.data
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -131,9 +133,11 @@ class RateSeries(
  * chart data, coins from Binance's public market data; pairs that neither lists directly are
  * worked out through the US dollar. Nothing about the user is sent, only the pair.
  */
-class RatesRepository(private val http: Http) {
+class RatesRepository(private val http: Http, private val scope: CoroutineScope) {
     private val mutex = Mutex()
     private val cache = LinkedHashMap<String, RateSeries>()
+    /** Downloads under way, so several screens asking for one pair at once share one request. */
+    private val inFlight = HashMap<String, Deferred<RateSeries?>>()
     private val _quotes = MutableStateFlow<Map<String, RateSeries>>(emptyMap())
 
     /** The last 24 hours of the favourite pairs shown on the home screen and the screensaver. */
@@ -146,18 +150,25 @@ class RatesRepository(private val http: Http) {
 
     suspend fun series(id: String, range: ChartRange): RateSeries? {
         val key = "$id|$range"
-        mutex.withLock {
+        val pending = mutex.withLock {
             cache[key]?.let { if (System.currentTimeMillis() - it.fetchedAt < range.maxAgeMs) return it }
-        }
-        val loaded = runCatching { load(id, range) }.getOrNull()
-        return mutex.withLock {
-            if (loaded != null) {
-                cache[key] = loaded
-                // A handful of pairs and periods is all anyone looks at; keep memory small on a 1 GB TV.
-                while (cache.size > 40) cache.remove(cache.keys.first())
+            // Runs in the app scope: a screen that closes mid-download still leaves the result in the cache.
+            inFlight.getOrPut(key) {
+                scope.async {
+                    val loaded = runCatching { load(id, range) }.getOrNull()
+                    mutex.withLock {
+                        inFlight.remove(key)
+                        if (loaded != null) {
+                            cache[key] = loaded
+                            // A handful of pairs and periods is all anyone looks at; keep memory small on a 1 GB TV.
+                            while (cache.size > 40) cache.remove(cache.keys.first())
+                        }
+                        loaded ?: cache[key]
+                    }
+                }
             }
-            loaded ?: cache[key]
         }
+        return pending.await()
     }
 
     private suspend fun load(id: String, range: ChartRange): RateSeries? {

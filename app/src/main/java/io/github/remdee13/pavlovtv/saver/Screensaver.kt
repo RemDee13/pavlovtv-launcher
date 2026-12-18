@@ -70,7 +70,8 @@ data class Slide(val data: Any? = null, val gradient: Int = 0, val caption: Stri
 suspend fun loadSlides(graph: Graph, settings: LauncherSettings): List<Slide> {
     val c = settings.screensaver
     suspend fun online(source: OnlineSource) = graph.wallpaper.playlist(source).map { Slide(it.url, caption = it.caption) }
-    fun photos() = graph.photos.photos.value.map { Slide(it) }
+    // Favorites play in the order they are kept, never shuffled: these are pictures the user chose.
+    fun photos() = graph.photos.photos.value.map { Slide(it, caption = graph.photos.caption(it)) }
     val gradients = Gradients.presets.indices.map { Slide(gradient = it) }
     val slides = when (c.mode) {
         SaverMode.ONLINE -> online(c.online)

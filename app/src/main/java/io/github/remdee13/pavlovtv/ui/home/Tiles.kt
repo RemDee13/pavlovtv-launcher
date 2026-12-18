@@ -17,6 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Input
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.SettingsInputComponent
+import androidx.compose.material.icons.outlined.SettingsInputComposite
+import androidx.compose.material.icons.outlined.SettingsInputHdmi
+import androidx.compose.material.icons.outlined.SettingsInputSvideo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +52,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.data.AppEntry
+import io.github.remdee13.pavlovtv.data.InputKind
+import io.github.remdee13.pavlovtv.data.TvSource
 import io.github.remdee13.pavlovtv.data.RecProgram
 import io.github.remdee13.pavlovtv.ui.components.GlassCard
 import io.github.remdee13.pavlovtv.ui.theme.Palette
@@ -170,5 +178,90 @@ fun RecommendationCard(program: RecProgram, onClick: () -> Unit, modifier: Modif
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.alpha(if (focused) 1f else 0f),
         )
+    }
+}
+
+val InputTileWidth = 176.dp
+val InputTileHeight = 64.dp
+
+/** One of the TV's own inputs (TV, HDMI, AV...): switches the picture to it. */
+@Composable
+fun InputTile(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The device on the port, or "Not connected". */
+    subtitle: String? = null,
+    dimmed: Boolean = false,
+) {
+    GlassCard(
+        onClick = onClick,
+        modifier = modifier.size(InputTileWidth, InputTileHeight),
+        shape = TileShape,
+        focusedScale = 1.08f,
+    ) { focused ->
+        Row(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp)
+                .alpha(if (dimmed && !focused) 0.55f else 1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = if (focused) Palette.Accent else Palette.TextSecondary, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(title, style = Type.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) {
+                    Text(subtitle, style = Type.tiny, color = Palette.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+fun inputIcon(kind: InputKind): ImageVector = when (kind) {
+    InputKind.TUNER -> Icons.Outlined.LiveTv
+    InputKind.HDMI -> Icons.Outlined.SettingsInputHdmi
+    InputKind.COMPOSITE -> Icons.Outlined.SettingsInputComposite
+    InputKind.SVIDEO -> Icons.Outlined.SettingsInputSvideo
+    InputKind.COMPONENT -> Icons.Outlined.SettingsInputComponent
+    InputKind.SCART, InputKind.VGA, InputKind.DVI, InputKind.DISPLAY_PORT -> Icons.AutoMirrored.Outlined.Input
+}
+
+/**
+ * Button titles: the TV's own names ("HDMI 1", or what the user renamed it to), else a name by
+ * type. When several inputs end up with one name ("HDMI", "HDMI"), they get numbers.
+ */
+@Composable
+fun inputTitles(sources: List<TvSource>): List<String> {
+    val tv = stringResource(R.string.input_tv)
+    return remember(sources, tv) {
+        val base = sources.map { source ->
+            source.label.ifEmpty {
+                when (source.kind) {
+                    InputKind.TUNER -> tv
+                    InputKind.HDMI -> "HDMI"
+                    InputKind.COMPOSITE -> "AV"
+                    InputKind.SVIDEO -> "S-Video"
+                    InputKind.COMPONENT -> "YPbPr"
+                    InputKind.SCART -> "SCART"
+                    InputKind.VGA -> "VGA"
+                    InputKind.DVI -> "DVI"
+                    InputKind.DISPLAY_PORT -> "DisplayPort"
+                }
+            }
+        }
+        val counts = base.groupingBy { it }.eachCount()
+        val seen = HashMap<String, Int>()
+        base.map { name ->
+            if ((counts[name] ?: 0) < 2) {
+                name
+            } else {
+                val n = (seen[name] ?: 0) + 1
+                seen[name] = n
+                "$name $n"
+            }
+        }
     }
 }

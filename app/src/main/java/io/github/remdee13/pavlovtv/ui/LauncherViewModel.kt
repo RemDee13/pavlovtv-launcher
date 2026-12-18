@@ -12,6 +12,11 @@ import io.github.remdee13.pavlovtv.data.CustomFeed
 import io.github.remdee13.pavlovtv.data.LauncherSettings
 import io.github.remdee13.pavlovtv.data.Place
 import io.github.remdee13.pavlovtv.data.RateSeries
+import io.github.remdee13.pavlovtv.data.TvSource
+import io.github.remdee13.pavlovtv.data.WallpaperKind
+import io.github.remdee13.pavlovtv.data.OnlineSource
+import io.github.remdee13.pavlovtv.wallpaper.RemoteImage
+import io.github.remdee13.pavlovtv.wallpaper.WallpaperModel
 import io.github.remdee13.pavlovtv.graph
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,8 +61,78 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             else -> rows.filter { it.id !in s.hiddenChannels }
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val inputs: StateFlow<List<TvSource>> = combine(g.inputs.sources, settings) { sources, s ->
+        if (s.showInputs) sources else emptyList()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** The TV's own input picker exists: worth an "All inputs" button next to the inputs. */
+    val hasInputPicker: Boolean by lazy { g.inputs.hasPicker() }
     val wallpaper = g.wallpaper.current
     val photos = g.photos.photos
+    val update = g.updates.state
+    /** Addresses of online wallpapers already in favorites. */
+    val favoriteUrls: StateFlow<Set<String>> = g.photos.sources
+
+    private var saving = false
+
+    /** Saves the online wallpaper on screen to favorites, or takes it out. [done]: true saved, false removed, null failed. */
+    fun toggleFavoriteWallpaper(done: (Boolean?) -> Unit) {
+        val image = wallpaper.value as? WallpaperModel.Image ?: return
+        val url = image.data as? String ?: return
+        toggleFavorite(RemoteImage(url, image.caption), done)
+    }
+
+    /** Heart on a picture of an online source: saves it, or takes it out of favorites. */
+    fun toggleFavorite(image: RemoteImage, done: (Boolean?) -> Unit) {
+        g.photos.savedFrom(image.url)?.let { file ->
+            deletePhoto(file)
+            done(false)
+            return
+        }
+        if (saving) return
+        saving = true
+        viewModelScope.launch {
+            val saved = try {
+                runCatching { g.wallpaper.save(image) }.getOrNull() != null
+            } finally {
+                saving = false
+            }
+            done(if (saved) true else null)
+        }
+    }
+
+    /** Puts this exact picture on the wallpaper for good: saved to favorites, so no random pick replaces it. */
+    fun useOnlinePicture(image: RemoteImage, done: (Boolean) -> Unit) {
+        if (saving) return
+        saving = true
+        viewModelScope.launch {
+            val file = try {
+                runCatching { g.wallpaper.save(image) }.getOrNull()
+            } finally {
+                saving = false
+            }
+            if (file != null) update { it.copy(wallpaper = it.wallpaper.copy(kind = WallpaperKind.PHOTO, photoPath = file.absolutePath)) }
+            done(file != null)
+        }
+    }
+
+    /** Today's pictures of an online source, for the picker. */
+    suspend fun onlinePictures(source: OnlineSource): List<RemoteImage> = g.wallpaper.playlist(source).distinctBy { it.url }
+
+    /** Favorites as wallpaper: the next one in order, no shuffling. */
+    fun nextFavorite() = update { s ->
+        val list = photos.value
+        if (list.isEmpty()) return@update s
+        val index = list.indexOfFirst { it.absolutePath == s.wallpaper.photoPath }
+        s.copy(wallpaper = s.wallpaper.copy(kind = WallpaperKind.PHOTO, photoPath = list[(index + 1).mod(list.size)].absolutePath))
+    }
+
+    fun setFavoritesDaily(on: Boolean) {
+        if (on) g.wallpaper.restartRotation()
+        update { it.copy(wallpaper = it.wallpaper.copy(photoDaily = on)) }
+    }
+    val updatesSupported: Boolean get() = g.updates.supported
+
+    fun checkForUpdate() = g.updates.check(manual = true)
 
     val language: String get() = AppLocale.effectiveLanguage(getApplication())
 
@@ -79,10 +154,24 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onResume() {
         g.apps.reload()
+        g.inputs.refresh()
+        g.updates.onResume()
+        g.updates.checkIfDue(settings.value.checkUpdates)
         g.wallpaper.checkDaily()
         viewModelScope.launch { g.weather.refresh(settings.value) }
         viewModelScope.launch { g.news.refresh(settings.value, language) }
         viewModelScope.launch { g.recommendations.refresh(force = true) }
+    }
+
+    /**
+     * For a home screen left open for hours: fetches only what has grown old (weather after
+     * 30 minutes, news after 20, a new picture of the day after midnight), so calling it often is cheap.
+     */
+    fun refreshStale() {
+        g.wallpaper.checkDaily()
+        g.updates.checkIfDue(settings.value.checkUpdates)
+        viewModelScope.launch { g.weather.refresh(settings.value) }
+        viewModelScope.launch { g.news.refresh(settings.value, language) }
     }
 
     fun refreshNews() = viewModelScope.launch { g.news.refresh(settings.value, language, force = true) }

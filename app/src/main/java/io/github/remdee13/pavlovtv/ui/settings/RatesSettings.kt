@@ -81,12 +81,15 @@ internal fun LazyListScope.ratesPage(vm: LauncherViewModel, s: LauncherSettings,
     val ids = s.rateIds
     item { ToggleRow(stringResource(R.string.home_show_widget), s.showRates, { v -> vm.update { it.copy(showRates = v) } }) }
     item { ToggleRow(stringResource(R.string.saver_show_rates), s.screensaver.showRates, { v -> vm.update { it.copy(screensaver = it.screensaver.copy(showRates = v)) } }) }
-    item { PageHeader(stringResource(R.string.rates_favorites, ids.size, LauncherSettings.MAX_RATES)) }
+    item {
+        // Once for the whole list; one per row fetched every pair again for every visible row.
+        LaunchedEffect(ids) { vm.refreshRates(ids) }
+        PageHeader(stringResource(R.string.rates_favorites, ids.size, LauncherSettings.MAX_RATES))
+    }
     item { Hint(stringResource(R.string.rates_home_hint, LauncherSettings.HOME_RATES)) }
     items(ids, key = { "rate_$it" }) { id ->
         val locale = currentLocale()
         val quotes by vm.rateQuotes.collectAsState()
-        LaunchedEffect(ids) { vm.refreshRates(ids) }
         val day = quotes[id]
         SettingRow(
             title = pairLabel(id, locale),

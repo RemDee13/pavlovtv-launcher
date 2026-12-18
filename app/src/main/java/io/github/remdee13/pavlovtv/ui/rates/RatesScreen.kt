@@ -69,6 +69,9 @@ import io.github.remdee13.pavlovtv.ui.components.ScreenLayer
 import io.github.remdee13.pavlovtv.ui.currentLocale
 import io.github.remdee13.pavlovtv.ui.theme.Palette
 import io.github.remdee13.pavlovtv.ui.theme.Type
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -94,12 +97,16 @@ fun RatesScreen(vm: LauncherViewModel, onBack: () -> Unit, onOpenSettings: () ->
     val key = "$id|$range"
     // Chips show every favourite's day, not only the three on the home screen.
     LaunchedEffect(ids) { vm.refreshRates(ids) }
-    LaunchedEffect(id, range) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(id, range, lifecycle) {
         id ?: return@LaunchedEffect
         delay(200) // focus may only be passing over a chip
-        while (true) {
-            loaded = key to vm.rateSeries(id, range)
-            delay(range.maxAgeMs.coerceAtLeast(60_000L))
+        // Paused while another app is in front, like the home widget.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                loaded = key to vm.rateSeries(id, range)
+                delay(range.maxAgeMs.coerceAtLeast(60_000L))
+            }
         }
     }
     val series = loaded?.second

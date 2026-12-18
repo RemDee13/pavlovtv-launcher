@@ -11,12 +11,14 @@ import io.github.remdee13.pavlovtv.data.ArticleRepository
 import io.github.remdee13.pavlovtv.data.FeedFinder
 import io.github.remdee13.pavlovtv.data.GeoRepository
 import io.github.remdee13.pavlovtv.data.Http
+import io.github.remdee13.pavlovtv.data.InputsRepository
 import io.github.remdee13.pavlovtv.data.LocalInfoRepository
 import io.github.remdee13.pavlovtv.data.NewsRepository
 import io.github.remdee13.pavlovtv.data.RatesRepository
 import io.github.remdee13.pavlovtv.data.RecommendationsRepository
 import io.github.remdee13.pavlovtv.data.SettingsStore
 import io.github.remdee13.pavlovtv.data.WeatherRepository
+import io.github.remdee13.pavlovtv.update.UpdateRepository
 import io.github.remdee13.pavlovtv.wallpaper.ImageFeeds
 import io.github.remdee13.pavlovtv.wallpaper.PhotoLibrary
 import io.github.remdee13.pavlovtv.wallpaper.WallpaperRepository
@@ -54,17 +56,19 @@ class Graph(app: Application) {
     val http = Http(app)
     val settings = SettingsStore(app, scope)
     val apps = AppRepository(app, scope)
+    val inputs = InputsRepository(app, scope)
     val geo = GeoRepository(http)
     val weather = WeatherRepository(app, http, geo)
     val news = NewsRepository(app, http)
     val feedFinder = FeedFinder(http)
     val articles = ArticleRepository(http)
     val localInfo = LocalInfoRepository(http, geo)
-    val rates = RatesRepository(http)
+    val rates = RatesRepository(http, scope)
     val recommendations = RecommendationsRepository(app)
     val photos = PhotoLibrary(app)
     val imageFeeds = ImageFeeds(app, http)
-    val wallpaper = WallpaperRepository(app, imageFeeds, photos, settings, scope)
+    val wallpaper = WallpaperRepository(app, imageFeeds, photos, http, settings, scope)
+    val updates = UpdateRepository(app, http, scope)
 }
 
 val Context.graph: Graph get() = (applicationContext as PavlovApp).graph
