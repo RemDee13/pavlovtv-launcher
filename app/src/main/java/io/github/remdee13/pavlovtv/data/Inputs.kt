@@ -104,7 +104,9 @@ class InputsRepository(private val context: Context, private val scope: Coroutin
     }
 
     /** The TV's own list of inputs, if it has one. */
-    fun openPicker(activity: Activity): Boolean = start(activity, Intent(ACTION_VIEW_INPUTS))
+    /** The TV's own input list. From the accessibility service too, hence any context. */
+    fun openPicker(context: Context): Boolean =
+        runCatching { context.startActivity(Intent(ACTION_VIEW_INPUTS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     fun hasPicker(): Boolean = runCatching {
         context.packageManager.resolveActivity(Intent(ACTION_VIEW_INPUTS), 0) != null

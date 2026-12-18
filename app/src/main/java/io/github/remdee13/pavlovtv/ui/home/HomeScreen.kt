@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +88,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 
 val ScreenPadding = 40.dp
 private const val GRID_COLUMNS = 5
@@ -107,6 +111,8 @@ class HomeActions(
     val update: () -> Unit,
     /** Heart on the online wallpaper: save it to favorites or take it out. */
     val toggleFavorite: () -> Unit,
+    /** Search apps, inputs, YouTube by voice or text. */
+    val search: () -> Unit,
 )
 
 /** Keeps the focused row about a third from the top, like the stock TV home screens. */
@@ -129,6 +135,8 @@ fun HomeScreen(
     active: Boolean = true,
     moving: String? = null,
     onMoveEnd: () -> Unit = {},
+    /** Grows with every "All apps" remote button press: scroll down to the grid and focus it. */
+    allAppsRequest: Int = 0,
 ) {
     val settings by vm.settings.collectAsState()
     val apps by vm.visibleApps.collectAsState()
@@ -171,15 +179,35 @@ fun HomeScreen(
 
     val firstTile = remember { FocusRequester() }
     var initialFocusDone by remember { mutableIntStateOf(0) }
+    // A remote "All apps" press can come with the very first frame (cold start over another app).
+    val jumpRequested by rememberUpdatedState(allAppsRequest > 0)
     LaunchedEffect(favorites.isNotEmpty(), apps.isNotEmpty(), active) {
         if (active && initialFocusDone == 0 && (favorites.isNotEmpty() || apps.isNotEmpty())) {
             delay(80)
+            if (initialFocusDone != 0 || jumpRequested) return@LaunchedEffect
             runCatching { firstTile.requestFocus() }
             initialFocusDone = 1
             // Focusing the first tile scrolls it to the pivot line; start with the widgets in view instead.
             delay(50)
-            listState.scrollToItem(0)
+            if (!jumpRequested) listState.scrollToItem(0)
         }
+    }
+
+    val firstApp = remember { FocusRequester() }
+    val activeNow by rememberUpdatedState(active)
+    LaunchedEffect(allAppsRequest) {
+        if (allAppsRequest == 0) return@LaunchedEffect
+        // The first app may not exist yet on a cold start from another app: wait for the list.
+        snapshotFlow { apps.isNotEmpty() && activeNow }.first { it }
+        initialFocusDone = 1
+        // "all_title" sits after these items; they come and go with settings.
+        var index = 2
+        if (settings.showWeather || settings.showRates || settings.showNews) index++
+        if (settings.showRecommendations && recStatus == RecStatus.NO_PERMISSION) index++
+        index += recRows.size
+        listState.scrollToItem(index)
+        delay(80)
+        runCatching { firstApp.requestFocus() }
     }
 
     CompositionLocalProvider(LocalFocusMemory provides memory, LocalBringIntoViewSpec provides PivotSpec) {
@@ -240,6 +268,16 @@ fun HomeScreen(
                             itemsIndexed(favorites, key = { _, app -> app.key }) { index, app ->
                                 val isMoving = app.key == moving
                                 val bring = remember { BringIntoViewRequester() }
+                                val own = remember { FocusRequester() }
+                                val requester = if (index == 0) firstTile else own
+                                // Move mode listens on this tile: it needs focus even when "Move" was picked
+                                // from the all-apps grid or search. After the dialog has handed focus back.
+                                LaunchedEffect(isMoving) {
+                                    if (isMoving) {
+                                        delay(150)
+                                        runCatching { requester.requestFocus() }
+                                    }
+                                }
                                 // Keep the moving tile on screen as it travels along the row.
                                 LaunchedEffect(index, isMoving) {
                                     if (isMoving) {
@@ -254,7 +292,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .bringIntoViewRequester(bring)
                                         .then(if (isMoving) Modifier.onPreviewKeyEvent { moveKey(it, app) } else Modifier),
-                                    focusRequester = if (index == 0) firstTile else null,
+                                    focusRequester = requester,
                                     moving = isMoving,
                                 )
                             }
@@ -312,7 +350,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     row.forEach { app ->
-                        AppTile(app = app, onClick = { actions.launchApp(app) }, onLongClick = { actions.appOptions(app) })
+                        AppTile(
+                            app = app,
+                            onClick = { actions.launchApp(app) },
+                            onLongClick = { actions.appOptions(app) },
+                            focusRequester = if (app.key == apps.first().key) firstApp else null,
+                        )
                     }
                 }
             }
@@ -391,6 +434,8 @@ private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favori
             )
             Spacer(Modifier.width(14.dp))
         }
+        GlassIconButton(Icons.Outlined.Search, stringResource(R.string.search_title), actions.search)
+        Spacer(Modifier.width(14.dp))
         GlassIconButton(Icons.Outlined.Tune, stringResource(R.string.action_launcher_settings), actions.openLauncherSettings)
         Spacer(Modifier.width(14.dp))
         GlassIconButton(Icons.Outlined.Settings, stringResource(R.string.action_system_settings), actions.openSystemSettings)

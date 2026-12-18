@@ -31,10 +31,10 @@
 
 **PavlovTV** is a free, open-source launcher (home screen) for Android TV and Google TV. It replaces the busy stock home screen with a quiet one: your apps, the weather with the sun and the moon, a world clock, exchange rates and the news, on top of any wallpaper you like. No sponsored rows, no ads, no account, no tracking.
 
-It is built for the remote from the first line of code, it fits in a 1.9 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
+It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.3.0:** buttons for HDMI, AV and the tuner on the home screen, favorite wallpapers you choose yourself, and updates that come to the TV by themselves. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.3.0)
+> **New in 0.4.0:** voice search for your apps, inputs and YouTube, your own remote buttons for any PavlovTV screen (even over other apps), and OK on a city flips between its weather and its sun and time. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.4.0)
 
 <br>
 
@@ -141,6 +141,23 @@ It is built for the remote from the first line of code, it fits in a 1.9 MB APK,
       <img src="./assets/readme/icons/update.svg" width="48" alt="Update icon"><br>
       <b>Updates itself</b><br>
       A new version shows up as a button on home. One press, one confirmation, settings kept.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/voice.svg" width="48" alt="Voice search icon"><br>
+      <b>Voice search</b><br>
+      Say “YouTube”, “HDMI 2” or what you want to watch. Finds apps and inputs, or hands the words to YouTube and the TV's search.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/buttons.svg" width="48" alt="Remote buttons icon"><br>
+      <b>Your own remote buttons</b><br>
+      Put all apps, the news, the weather or rates on spare remote buttons. Works over other apps too, if you allow it.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/flip.svg" width="48" alt="Weather and time icon"><br>
+      <b>Weather ↔ time in one press</b><br>
+      OK on a city switches between its weather and its sun, moon and time. No trip to the end of the row.
     </td>
   </tr>
 </table>
@@ -285,10 +302,13 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | **Hold OK** on a tile | Menu: add to favorites, move, hide, app info, uninstall |
 | **← →** in Move mode | Slides the tile along the row, as far as you want |
 | **OK** or **Back** in Move mode | Drops the tile in its new place |
+| **🔍** in the top bar | Voice search: say an app, an input or what to watch |
 | **⚙** in the top bar | PavlovTV settings |
 | **♥** in the top bar | Saves the wallpaper to Favorites, or takes it out |
 | **Update to …** in the top bar | Downloads the new version and installs it after you confirm |
 | **OK** on an input at the bottom | Switches the TV to that HDMI port, AV or the tuner |
+| **OK** on a city in weather or time | Flips between that city's weather and its sun and time |
+| A button you set in Settings → **Remote buttons** | Opens all apps, voice search, news, weather, time, rates, inputs or settings; press it again to close |
 | **Back** in any screen | Returns to the exact tile you came from |
 
 <br>
@@ -310,8 +330,11 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Headlines | Only the feeds and sites you chose, plus Bing News for topics you search | News widget is on |
 | Photos and links from your phone | A small web page served by the TV itself, on your Wi-Fi only | While that screen is open |
 | New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
+| Voice search | The TV's own speech recognizer (Google on most TVs); PavlovTV only gets the text back | You press 🔍 or your search button |
 
-Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it.
+Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it. PavlovTV has no microphone permission: the TV's own voice input listens.
+
+**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen.
 
 <br>
 
@@ -319,13 +342,13 @@ Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions 
 
 | | |
 |---|---|
-| APK size | **1.9 MB** |
+| APK size | **2 MB** |
 | Memory | about **95 MB** right after start, on a real 1 GB Android TV 11 set |
 | Cold start | about **1.3 s** on the same TV |
 | Minimum Android | **8.0** (API 26) |
 | Slow TV? | Switch to **Solid** style, keep only **Continue watching**, and turn off **Slow motion** in the screensaver |
 
-Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good part of it. PavlovTV keeps nothing running in the background: its only service is the screensaver, which Android starts when the TV goes idle.
+Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good part of it. PavlovTV keeps nothing running in the background: its services are the screensaver, which Android starts when the TV goes idle, and the optional remote buttons service, which does nothing until you press a button you set.
 
 <br>
 
@@ -339,7 +362,8 @@ Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good pa
 | Reorder and hide apps freely | ✅ | Limited |
 | Recommendation rows from apps | ✅ you pick which | ✅ |
 | Google account required | No | Yes on Google TV |
-| Voice search inside the launcher | Not yet | ✅ |
+| Voice search inside the launcher | ✅ apps, inputs, YouTube | ✅ |
+| Your own actions on remote buttons | ✅ | — |
 | Open source | ✅ GPL-3.0 | — |
 
 <br>
@@ -443,6 +467,20 @@ From 0.3.0 on, press **Update to …** at the top of the home screen when it app
 </details>
 
 <details>
+<summary><b>How does voice search work?</b></summary>
+
+Press **🔍** at the top of the home screen (or a remote button you set for it) and speak. PavlovTV uses the TV's own voice input, so it needs no microphone permission of its own. It shows matching apps, even if you said the name in another alphabet (“ютуб” finds YouTube), matching inputs like HDMI 2, and buttons that send the same words to YouTube or to the TV's search. You can also type in the field. The remote's own Google Assistant button stays with the TV.
+</details>
+
+<details>
+<summary><b>Can I open PavlovTV screens with buttons on my remote?</b></summary>
+
+Yes. Settings → **Remote buttons**: pick an action (all apps, voice search, all news, weather, time and sun, rates, inputs, settings), press OK, then press the button on the remote. Arrows, OK, Back, Home, power and volume are kept for moving around. Press the button again to close what it opened; hold OK on a row to clear it.
+
+The buttons work while PavlovTV is on screen. To use them over YouTube or any other app, turn on **Buttons in any app** on the same page: it opens the TV's Accessibility settings, where you switch on **PavlovTV buttons**. If a button does nothing even on the home screen, the TV keeps that button for itself; turning this on usually helps.
+</details>
+
+<details>
 <summary><b>Does it work without the internet?</b></summary>
 
 Apps, favorites and the built-in gradient wallpapers work offline. Weather, news and online wallpapers need a connection.
@@ -472,9 +510,10 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Buttons for HDMI, AV and the tuner
 - [x] Favorite wallpapers and picking your own picture
 - [x] Updates from the TV itself
+- [x] Voice search from the home screen
+- [x] Your own remote buttons
 - [ ] Calendar widget
 - [ ] Testing on more TVs and boxes
-- [ ] Voice search from the home screen
 - [ ] More languages, with your help
 
 Have an idea? [Start a discussion or open an issue](https://github.com/RemDee13/pavlovtv-launcher/issues).

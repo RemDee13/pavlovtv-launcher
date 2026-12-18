@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
+import io.github.remdee13.pavlovtv.buttons.ButtonBinding
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -108,6 +109,8 @@ data class LauncherSettings(
     val showInputs: Boolean = true,
     /** Ask GitHub for a new version twice a day. Nothing installs without the user. */
     val checkUpdates: Boolean = true,
+    /** Remote buttons tied to PavlovTV screens (Settings → Remote buttons). */
+    val buttons: List<ButtonBinding> = emptyList(),
     // Looks
     val wallpaper: WallpaperConfig = WallpaperConfig(),
     val screensaver: ScreensaverConfig = ScreensaverConfig(),

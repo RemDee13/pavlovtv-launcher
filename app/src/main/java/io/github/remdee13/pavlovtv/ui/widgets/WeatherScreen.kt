@@ -97,7 +97,8 @@ fun WeatherScreen(vm: LauncherViewModel, startIndex: Int, onBack: () -> Unit, on
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                 ) {
                     itemsIndexed(cities, key = { i, c -> "$i${c.place.key}" }) { i, city ->
-                        CityTab(city, selected == i, if (i == selected) first else null) { selected = i }
+                        // Focus picks the city; OK flips to its sun and time, no trip to the button at the end.
+                        CityTab(city, selected == i, if (i == selected) first else null, onClick = { onOpenTime(i) }) { selected = i }
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -137,9 +138,9 @@ fun WeatherScreen(vm: LauncherViewModel, startIndex: Int, onBack: () -> Unit, on
 }
 
 @Composable
-private fun CityTab(city: City, selected: Boolean, focusRequester: FocusRequester?, onFocus: () -> Unit) {
+private fun CityTab(city: City, selected: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit, onFocus: () -> Unit) {
     GlassCard(
-        onClick = onFocus,
+        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         focusedScale = 1.06f,
         focusRequester = focusRequester,

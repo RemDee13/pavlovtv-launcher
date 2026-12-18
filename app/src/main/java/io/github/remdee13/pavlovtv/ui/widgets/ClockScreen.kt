@@ -127,7 +127,8 @@ fun ClockScreen(vm: LauncherViewModel, startIndex: Int, onBack: () -> Unit, onOp
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                 ) {
                     itemsIndexed(cities, key = { i, c -> "$i${c.place.key}" }) { i, city ->
-                        ClockTab(city.place, now, settings.use24h, selected == i, if (i == selected) first else null) { selected = i }
+                        // OK on a city flips back to its weather.
+                        ClockTab(city.place, now, settings.use24h, selected == i, if (i == selected) first else null, onClick = { onOpenWeather(i) }) { selected = i }
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -145,12 +146,12 @@ fun ClockScreen(vm: LauncherViewModel, startIndex: Int, onBack: () -> Unit, onOp
 }
 
 @Composable
-private fun ClockTab(place: Place, now: Long, use24h: Boolean, selected: Boolean, focusRequester: FocusRequester?, onFocus: () -> Unit) {
+private fun ClockTab(place: Place, now: Long, use24h: Boolean, selected: Boolean, focusRequester: FocusRequester?, onClick: () -> Unit, onFocus: () -> Unit) {
     val locale = currentLocale()
     val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), zoneOrDefault(place.timezone))
     val sky = remember(place.key, now / 60_000) { Sky.of(place, now, time.hour) }
     GlassCard(
-        onClick = onFocus,
+        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         focusedScale = 1.06f,
         focusRequester = focusRequester,

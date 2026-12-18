@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import io.github.remdee13.pavlovtv.buttons.RemoteAction
+import androidx.compose.material.icons.outlined.SettingsRemote
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -130,6 +132,7 @@ enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector) {
     RATES(R.string.settings_rates, Icons.Outlined.CurrencyExchange),
     NEWS(R.string.settings_news, Icons.Outlined.Newspaper),
     HOME(R.string.settings_home, Icons.Outlined.Dashboard),
+    BUTTONS(R.string.settings_buttons, Icons.Outlined.SettingsRemote),
     APPS(R.string.settings_apps, Icons.Outlined.Apps),
     LANGUAGE(R.string.settings_language, Icons.Outlined.Language),
     ABOUT(R.string.settings_about, Icons.Outlined.Info),
@@ -143,6 +146,8 @@ class SettingsActions(
     val requestRecPermission: () -> Unit,
     val installUpdate: () -> Unit,
     val setLanguage: (String) -> Unit,
+    /** The TV's Accessibility screen, where the remote buttons service is turned on. */
+    val openAccessibility: () -> Unit,
 )
 
 private sealed interface SettingsDialog {
@@ -157,6 +162,7 @@ private sealed interface SettingsDialog {
     data object WallpaperUrl : SettingsDialog
     data object Upload : SettingsDialog
     data object Storage : SettingsDialog
+    data class Capture(val action: RemoteAction) : SettingsDialog
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -241,6 +247,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
                         SettingsPage.RATES -> ratesPage(vm, s, onAdd = { dialog = SettingsDialog.AddRate }, onOptions = { dialog = SettingsDialog.RateOptions(it) })
                         SettingsPage.NEWS -> newsPage(vm, s) { dialog = it }
                         SettingsPage.HOME -> homePage(vm, s, actions)
+                        SettingsPage.BUTTONS -> buttonsPage(vm, s, actions) { dialog = SettingsDialog.Capture(it) }
                         SettingsPage.APPS -> appsPage(vm)
                         SettingsPage.LANGUAGE -> languagePage(actions)
                         SettingsPage.ABOUT -> aboutPage(vm, s, actions)
@@ -290,6 +297,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
             onDismiss = { dialog = null },
             onDone = { url -> if (url.startsWith("http")) vm.update { it.copy(wallpaper = it.wallpaper.copy(kind = WallpaperKind.URL, url = url)) } },
         )
+        is SettingsDialog.Capture -> ButtonCaptureDialog(vm, s, d.action) { dialog = null }
         SettingsDialog.Upload -> UploadDialog(onDismiss = { dialog = null }) { file -> usePhoto(vm, file) }
         SettingsDialog.Storage -> StorageImportDialog(onDismiss = { dialog = null }) { file ->
             usePhoto(vm, file)

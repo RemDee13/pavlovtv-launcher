@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -29,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,7 +52,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.remdee13.pavlovtv.buttons.RemoteAction
+import io.github.remdee13.pavlovtv.buttons.RemoteButtons
 import io.github.remdee13.pavlovtv.data.AppEntry
+import io.github.remdee13.pavlovtv.search.SearchTargets
+import io.github.remdee13.pavlovtv.ui.search.SearchActions
+import io.github.remdee13.pavlovtv.ui.search.SearchScreen
 import io.github.remdee13.pavlovtv.data.AppLocale
 import io.github.remdee13.pavlovtv.data.LauncherSettings
 import io.github.remdee13.pavlovtv.data.rateIds
@@ -97,6 +105,7 @@ private sealed interface Layer {
     data object Rates : Layer
     data class Settings(val page: SettingsPage) : Layer
     data object SaverPreview : Layer
+    data object Search : Layer
 }
 
 class MainActivity : ComponentActivity() {
@@ -124,13 +133,44 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        graph.buttons.resumed = true
         vm.onResume()
+    }
+
+    override fun onPause() {
+        graph.buttons.resumed = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Pressing Home while already home: close overlays and jump to the top.
         if (intent.action == Intent.ACTION_MAIN) homePressed.tryEmit(Unit)
+    }
+
+    /** Remote buttons the user tied to PavlovTV screens, while PavlovTV is in front. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val hub = graph.buttons
+        hub.captured?.let { (keyCode, scanCode) ->
+            if (event.keyCode == keyCode && event.scanCode == scanCode) {
+                // The release of the key just assigned: the screen never saw it go down.
+                hub.captured = null
+                if (event.action == KeyEvent.ACTION_UP) return true
+            }
+        }
+        val capture = hub.capture
+        if (capture != null) {
+            // Settings waits for a button to assign. Arrows, OK and Back still move around the dialog.
+            if (!RemoteButtons.assignable(event)) return super.dispatchKeyEvent(event)
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                hub.captured = event.keyCode to event.scanCode
+                capture(event)
+            }
+            return true
+        }
+        val action = RemoteButtons.find(graph.settings.current.buttons, event) ?: return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) hub.perform(action)
+        return true
     }
 
     fun start(intent: Intent, fallback: Intent? = null): Boolean {
@@ -158,6 +198,9 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
     var appOptions by remember { mutableStateOf<AppEntry?>(null) }
     // Key of the favorite being moved along its row, if any.
     var moving by remember { mutableStateOf<String?>(null) }
+    var allAppsRequest by remember { mutableIntStateOf(0) }
+    var searchQuery by remember { mutableStateOf("") }
+    var spoken by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(wallpaper) { backdrop.image = BackdropRenderer.render(activity, wallpaper) }
     backdrop.dim = settings.wallpaper.dim / 100f
@@ -202,6 +245,62 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
         }
     }
 
+    // The TV's own speech recognizer (Google on Android TV): no microphone permission needed here.
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!text.isNullOrBlank()) {
+            searchQuery = text
+            spoken++
+        }
+    }
+    val listen: () -> Unit = remember {
+        {
+            val language = activity.resources.configuration.locales[0].toLanguageTag()
+            if (runCatching { voice.launch(SearchTargets.voice(language)) }.isFailure) {
+                Toast.makeText(activity, R.string.search_voice_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val openSearch: () -> Unit = remember {
+        {
+            appOptions = null
+            moving = null
+            searchQuery = ""
+            layer = Layer.Search
+            listen()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        fun perform(action: RemoteAction, toggle: Boolean) {
+            appOptions = null
+            moving = null
+            val target = when (action) {
+                RemoteAction.ALL_APPS -> {
+                    layer = null
+                    allAppsRequest++
+                    return
+                }
+                RemoteAction.SEARCH -> return openSearch()
+                RemoteAction.INPUTS -> {
+                    layer = null
+                    if (!graph.inputs.openPicker(activity)) Toast.makeText(activity, R.string.input_open_failed, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                RemoteAction.NEWS -> Layer.News(0, read = false)
+                RemoteAction.WEATHER -> Layer.Weather()
+                RemoteAction.CLOCKS -> Layer.Clocks()
+                RemoteAction.RATES -> Layer.Rates
+                RemoteAction.SETTINGS -> Layer.Settings(SettingsPage.APPEARANCE)
+            }
+            // The same button again closes what it opened, if it is on screen.
+            layer = if (toggle && layer?.javaClass == target.javaClass) null else target
+        }
+        // Main thread throughout: nothing can slip in between taking the pending press and subscribing.
+        graph.buttons.takePending()?.let { perform(it, toggle = false) }
+        graph.buttons.presses.collect { perform(it.action, it.toggle) }
+    }
+
     BackHandler(enabled = layer == null && appOptions == null && moving == null) {
         scope.launch { listState.animateScrollToItem(0) }
     }
@@ -237,6 +336,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             },
             update = runUpdate,
             toggleFavorite = { vm.toggleFavoriteWallpaper { favoriteToast(activity, it) } },
+            search = openSearch,
         )
     }
 
@@ -251,6 +351,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                     active = layer == null && appOptions == null,
                     moving = moving,
                     onMoveEnd = { moving = null },
+                    allAppsRequest = allAppsRequest,
                 )
             }
 
@@ -288,9 +389,31 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                             activity.intent.putExtra(EXTRA_REOPEN_SETTINGS, SettingsPage.LANGUAGE.name)
                             activity.recreate()
                         },
+                        openAccessibility = {
+                            // Android TV hides the standard screen behind a stub; its own one comes first.
+                            if (!activity.start(Intent(ACCESSIBILITY_TV), Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
+                                Toast.makeText(activity, R.string.buttons_accessibility_failed, Toast.LENGTH_SHORT).show()
+                            }
+                        },
                     ),
                 )
                 Layer.SaverPreview -> SaverPreview(vm, onBack = { layer = Layer.Settings(SettingsPage.SCREENSAVER) })
+                Layer.Search -> SearchScreen(
+                    vm = vm,
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    spoken = spoken,
+                    onBack = { layer = null },
+                    actions = SearchActions(
+                        listen = listen,
+                        launchApp = homeActions.launchApp,
+                        appOptions = homeActions.appOptions,
+                        openInput = homeActions.openInput,
+                        open = { intent ->
+                            if (!activity.start(intent)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+                        },
+                    ),
+                )
             }
 
             appOptions?.let { app ->
@@ -304,7 +427,11 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                     onDismiss = { appOptions = null },
                     actions = AppOptionsActions(
                         toggleFavorite = { vm.toggleFavorite(app) },
-                        startMove = { moving = app.key },
+                        // From search too: the row it moves along is on home.
+                        startMove = {
+                            layer = null
+                            moving = app.key
+                        },
                         hide = { vm.hide(app) },
                         info = { graph.apps.openAppInfo(activity, app) },
                         uninstall = { graph.apps.uninstall(activity, app) },
@@ -358,6 +485,7 @@ private fun SaverPreview(vm: LauncherViewModel, onBack: () -> Unit) {
 }
 
 private const val EXTRA_REOPEN_SETTINGS = "io.github.remdee13.pavlovtv.REOPEN_SETTINGS"
+private const val ACCESSIBILITY_TV = "android.settings.ACCESSIBILITY_TV_OEM_LINK"
 
 /** How often an open home screen or screensaver checks for old weather and news. */
 /** [result]: true saved, false removed, null failed to download. */

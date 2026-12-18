@@ -19,6 +19,7 @@ import io.github.remdee13.pavlovtv.data.RecommendationsRepository
 import io.github.remdee13.pavlovtv.data.SettingsStore
 import io.github.remdee13.pavlovtv.data.WeatherRepository
 import io.github.remdee13.pavlovtv.update.UpdateRepository
+import io.github.remdee13.pavlovtv.buttons.ButtonHub
 import io.github.remdee13.pavlovtv.wallpaper.ImageFeeds
 import io.github.remdee13.pavlovtv.wallpaper.PhotoLibrary
 import io.github.remdee13.pavlovtv.wallpaper.WallpaperRepository
@@ -69,6 +70,7 @@ class Graph(app: Application) {
     val imageFeeds = ImageFeeds(app, http)
     val wallpaper = WallpaperRepository(app, imageFeeds, photos, http, settings, scope)
     val updates = UpdateRepository(app, http, scope)
+    val buttons = ButtonHub()
 }
 
 val Context.graph: Graph get() = (applicationContext as PavlovApp).graph

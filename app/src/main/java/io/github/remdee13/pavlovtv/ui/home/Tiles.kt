@@ -194,12 +194,14 @@ fun InputTile(
     /** The device on the port, or "Not connected". */
     subtitle: String? = null,
     dimmed: Boolean = false,
+    focusRequester: FocusRequester? = null,
 ) {
     GlassCard(
         onClick = onClick,
         modifier = modifier.size(InputTileWidth, InputTileHeight),
         shape = TileShape,
         focusedScale = 1.08f,
+        focusRequester = focusRequester,
     ) { focused ->
         Row(
             Modifier
