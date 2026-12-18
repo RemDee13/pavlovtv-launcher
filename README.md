@@ -33,6 +33,9 @@
 
 It is built for the remote from the first line of code, it fits in a 1.9 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
+> [!TIP]
+> **New in 0.3.0:** buttons for HDMI, AV and the tuner on the home screen, favorite wallpapers you choose yourself, and updates that come to the TV by themselves. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.3.0)
+
 <br>
 
 ## ✨ Features
@@ -121,6 +124,23 @@ It is built for the remote from the first line of code, it fits in a 1.9 MB APK,
       <img src="./assets/readme/icons/reader.svg" width="48" alt="Article reader icon"><br>
       <b>Read on the TV</b><br>
       Open a headline and read the article right on the big screen, or scan the QR code to finish it on your phone.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/inputs.svg" width="48" alt="TV inputs icon"><br>
+      <b>HDMI, AV and TV</b><br>
+      One press switches to the console, the set-top box or the tuner. Ports keep the names you gave them.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/heart.svg" width="48" alt="Heart icon"><br>
+      <b>Favorite wallpapers</b><br>
+      Save the picture you like with the heart, pick one of today's instead of a random one, or let favorites change daily.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/update.svg" width="48" alt="Update icon"><br>
+      <b>Updates itself</b><br>
+      A new version shows up as a button on home. One press, one confirmation, settings kept.
     </td>
   </tr>
 </table>
@@ -266,6 +286,9 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | **← →** in Move mode | Slides the tile along the row, as far as you want |
 | **OK** or **Back** in Move mode | Drops the tile in its new place |
 | **⚙** in the top bar | PavlovTV settings |
+| **♥** in the top bar | Saves the wallpaper to Favorites, or takes it out |
+| **Update to …** in the top bar | Downloads the new version and installs it after you confirm |
+| **OK** on an input at the bottom | Switches the TV to that HDMI port, AV or the tuner |
 | **Back** in any screen | Returns to the exact tile you came from |
 
 <br>
@@ -288,7 +311,7 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Photos and links from your phone | A small web page served by the TV itself, on your Wi-Fi only | While that screen is open |
 | New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
 
-Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, and asking Android to uninstall an app when you pick **Uninstall**.
+Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it.
 
 <br>
 
@@ -413,6 +436,13 @@ Yes, on TVs (not on TV boxes). The **Inputs** row at the bottom of the home scre
 </details>
 
 <details>
+<summary><b>How do I update PavlovTV?</b></summary>
+
+From 0.3.0 on, press **Update to …** at the top of the home screen when it appears, or check by hand in Settings → About. You can also install a newer APK over the old one in any of the ways from [Install](#-install-in-three-steps). Your settings, favorites and photos are kept either way.
+
+</details>
+
+<details>
 <summary><b>Does it work without the internet?</b></summary>
 
 Apps, favorites and the built-in gradient wallpapers work offline. Weather, news and online wallpapers need a connection.
@@ -439,6 +469,9 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Rates and stocks with charts
 - [x] Sun, moon, tides and air quality
 - [x] Dark glass style
+- [x] Buttons for HDMI, AV and the tuner
+- [x] Favorite wallpapers and picking your own picture
+- [x] Updates from the TV itself
 - [ ] Calendar widget
 - [ ] Testing on more TVs and boxes
 - [ ] Voice search from the home screen
