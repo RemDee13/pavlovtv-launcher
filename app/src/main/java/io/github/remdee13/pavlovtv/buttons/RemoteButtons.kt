@@ -92,6 +92,32 @@ class ButtonHub {
     /** PavlovTV is on screen: the service hands presses straight over instead of starting it. */
     var resumed = false
 
+    /**
+     * The "press a button" dialog and the release that follows. True: the event is used up here.
+     * False: let it go on (arrows, OK and Back still move around the dialog). Null: not capturing.
+     * Called by the accessibility service first when it is on: many TVs take their special buttons
+     * (all apps, media, picture mode) before any app sees them, but not before the service.
+     */
+    fun captureKey(event: KeyEvent): Boolean? {
+        captured?.let { (keyCode, scanCode) ->
+            if (event.keyCode == keyCode && event.scanCode == scanCode) {
+                // Its release and repeats belong to the press just assigned; a fresh press is a new one.
+                if (event.action == KeyEvent.ACTION_UP || event.repeatCount > 0) {
+                    if (event.action == KeyEvent.ACTION_UP) captured = null
+                    return true
+                }
+                captured = null
+            }
+        }
+        val capture = capture ?: return null
+        if (!RemoteButtons.assignable(event)) return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            captured = event.keyCode to event.scanCode
+            capture(event)
+        }
+        return true
+    }
+
     private val _presses = MutableSharedFlow<ButtonPress>(extraBufferCapacity = 4)
     val presses: SharedFlow<ButtonPress> = _presses
     private var pending: RemoteAction? = null

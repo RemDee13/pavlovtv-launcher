@@ -391,8 +391,8 @@
     <string name="buttons_cleared">Touche retirée</string>
     <string name="buttons_everywhere">Touches dans toutes les apps</string>
     <string name="buttons_everywhere_on">Activé : les touches marchent par-dessus toute app</string>
-    <string name="buttons_everywhere_off">Désactivé : les touches ne marchent que sur l\'accueil PavlovTV. Ouvrez Accessibilité et activez « Touches PavlovTV ».</string>
-    <string name="buttons_everywhere_note">Si une touche ne fait rien même sur l\'accueil, le téléviseur la garde pour lui. Activer ceci aide en général.</string>
+    <string name="buttons_everywhere_off">Désactivé : les touches spéciales de la télécommande n\'arrivent pas à PavlovTV. Ouvrez Accessibilité et activez « Touches PavlovTV ».</string>
+    <string name="buttons_everywhere_note">Le téléviseur garde en général les touches spéciales (toutes les apps, média, mode image, AD…) avant qu\'une app ne les voie. PavlovTV ne peut les associer et les utiliser qu\'avec ceci activé. Vos touches marcheront aussi par-dessus les autres apps.</string>
     <string name="buttons_service_label">Touches PavlovTV</string>
     <string name="buttons_service_description">Permet aux touches de télécommande définies dans PavlovTV d\'ouvrir ses écrans depuis n\'importe quelle app. Ne voit que les appuis de touches, ne garde que les touches définies, ne lit rien à l\'écran et n\'envoie rien nulle part.</string>
     <string name="buttons_accessibility_failed">Impossible d\'ouvrir Accessibilité</string>
@@ -415,4 +415,6 @@
     <string name="search_youtube">« %1$s » sur YouTube</string>
     <string name="search_everywhere">« %1$s » dans la recherche TV</string>
     <string name="search_voice_failed">La saisie vocale n\'est pas disponible sur ce téléviseur</string>
+    <string name="buttons_capture_service_hint">Rien ne se passe ? Le téléviseur garde cette touche pour lui. Activez « Touches dans toutes les apps » et appuyez à nouveau.</string>
+    <string name="buttons_turn_on">Activer</string>
 </resources>

@@ -392,8 +392,8 @@
     <string name="buttons_cleared">Button cleared</string>
     <string name="buttons_everywhere">Buttons in any app</string>
     <string name="buttons_everywhere_on">On: the buttons work over any app</string>
-    <string name="buttons_everywhere_off">Off: the buttons work on the PavlovTV home screen only. Open Accessibility and turn on “PavlovTV buttons”.</string>
-    <string name="buttons_everywhere_note">If a button does nothing even on the home screen, the TV keeps it for itself. Turning this on usually helps.</string>
+    <string name="buttons_everywhere_off">Off: special remote buttons won\'t reach PavlovTV. Open Accessibility and turn on “PavlovTV buttons”.</string>
+    <string name="buttons_everywhere_note">Special buttons (all apps, media, picture mode, AD…) are usually taken by the TV before any app sees them. PavlovTV can assign and use them only with this on. It also makes your buttons work over other apps.</string>
     <string name="buttons_service_label">PavlovTV buttons</string>
     <string name="buttons_service_description">Lets the remote buttons you set in PavlovTV open its screens from any app. Sees key presses only, keeps just the buttons you set, reads nothing on screen and sends nothing anywhere.</string>
     <string name="buttons_accessibility_failed">Couldn\'t open Accessibility settings</string>
@@ -416,4 +416,6 @@
     <string name="search_youtube">“%1$s” on YouTube</string>
     <string name="search_everywhere">“%1$s” in TV search</string>
     <string name="search_voice_failed">Voice input isn\'t available on this TV</string>
+    <string name="buttons_capture_service_hint">Nothing happens? The TV keeps that button for itself. Turn on “Buttons in any app” and press it again.</string>
+    <string name="buttons_turn_on">Turn on</string>
 </resources>

@@ -17,8 +17,8 @@ class ButtonService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val graph = applicationContext.graph
         val hub = graph.buttons
-        // Settings is waiting for a key to assign: let it reach the screen.
-        if (hub.capture != null) return false
+        // Settings is waiting for a key to assign: take it here, before the TV's own shortcuts can.
+        hub.captureKey(event)?.let { return it }
         val action = RemoteButtons.find(graph.settings.current.buttons, event) ?: return false
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             when {

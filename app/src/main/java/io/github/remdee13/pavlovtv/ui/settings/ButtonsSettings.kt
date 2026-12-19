@@ -72,6 +72,18 @@ private val RemoteAction.icon: ImageVector
     }
 
 internal fun LazyListScope.buttonsPage(vm: LauncherViewModel, s: LauncherSettings, actions: SettingsActions, onCapture: (RemoteAction) -> Unit) {
+    // First: without it the TV keeps most special buttons to itself and the rows below never hear them.
+    item {
+        val enabled = rememberServiceEnabled()
+        SettingRow(
+            stringResource(R.string.buttons_everywhere),
+            onClick = actions.openAccessibility,
+            icon = Icons.Outlined.AccessibilityNew,
+            subtitle = stringResource(if (enabled) R.string.buttons_everywhere_on else R.string.buttons_everywhere_off),
+        )
+    }
+    item { Hint(stringResource(R.string.buttons_everywhere_note)) }
+    item { PageHeader(stringResource(R.string.settings_buttons)) }
     item { Hint(stringResource(R.string.buttons_hint)) }
     RemoteAction.entries.forEach { action ->
         item(key = "button_${action.name}") {
@@ -91,28 +103,23 @@ internal fun LazyListScope.buttonsPage(vm: LauncherViewModel, s: LauncherSetting
             )
         }
     }
-    item { PageHeader(stringResource(R.string.buttons_everywhere)) }
-    item {
-        val context = LocalContext.current
-        var enabled by remember { mutableStateOf(RemoteButtons.serviceEnabled(context)) }
-        // Back from the Accessibility screen: show what the user did there.
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { enabled = RemoteButtons.serviceEnabled(context) }
-        }
-        SettingRow(
-            stringResource(R.string.buttons_everywhere),
-            onClick = actions.openAccessibility,
-            icon = Icons.Outlined.AccessibilityNew,
-            subtitle = stringResource(if (enabled) R.string.buttons_everywhere_on else R.string.buttons_everywhere_off),
-        )
+}
+
+/** The accessibility service is on; checked again on the way back from the TV's Accessibility screen. */
+@Composable
+private fun rememberServiceEnabled(): Boolean {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(RemoteButtons.serviceEnabled(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { enabled = RemoteButtons.serviceEnabled(context) }
     }
-    item { Hint(stringResource(R.string.buttons_everywhere_note)) }
+    return enabled
 }
 
 /** Waits for one press of the remote and ties it to [action]. */
 @Composable
-internal fun ButtonCaptureDialog(vm: LauncherViewModel, s: LauncherSettings, action: RemoteAction, onDismiss: () -> Unit) {
+internal fun ButtonCaptureDialog(vm: LauncherViewModel, s: LauncherSettings, action: RemoteAction, openAccessibility: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val hub = context.graph.buttons
     val dismiss by rememberUpdatedState(onDismiss)
@@ -132,8 +139,16 @@ internal fun ButtonCaptureDialog(vm: LauncherViewModel, s: LauncherSettings, act
     GlassDialog(onDismiss = onDismiss, modifier = Modifier.width(560.dp), initialFocus = cancel) {
         Text(stringResource(R.string.buttons_press_title, stringResource(action.title)), style = Type.title)
         Text(stringResource(R.string.buttons_press_hint), style = Type.body, color = Palette.TextSecondary)
+        val serviceOn = rememberServiceEnabled()
+        if (!serviceOn) Text(stringResource(R.string.buttons_capture_service_hint), style = Type.body, color = Palette.TextSecondary)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassButton(stringResource(R.string.action_cancel), onDismiss, focusRequester = cancel)
+            if (!serviceOn) {
+                GlassButton(stringResource(R.string.buttons_turn_on), {
+                    onDismiss()
+                    openAccessibility()
+                }, icon = Icons.Outlined.AccessibilityNew)
+            }
             if (binding != null) {
                 GlassButton(stringResource(R.string.buttons_clear), {
                     vm.update { it.copy(buttons = it.buttons.filter { b -> b.action != action.name }) }

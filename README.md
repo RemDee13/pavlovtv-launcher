@@ -477,7 +477,7 @@ Press **🔍** at the top of the home screen (or a remote button you set for it)
 
 Yes. Settings → **Remote buttons**: pick an action (all apps, voice search, all news, weather, time and sun, rates, inputs, settings), press OK, then press the button on the remote. Arrows, OK, Back, Home, power and volume are kept for moving around. Press the button again to close what it opened; hold OK on a row to clear it.
 
-The buttons work while PavlovTV is on screen. To use them over YouTube or any other app, turn on **Buttons in any app** on the same page: it opens the TV's Accessibility settings, where you switch on **PavlovTV buttons**. If a button does nothing even on the home screen, the TV keeps that button for itself; turning this on usually helps.
+Ordinary buttons work while PavlovTV is on screen. Special ones (the all-apps button, Media, picture mode, AD and the like) are usually taken by the TV before any app sees them, so first turn on **Buttons in any app** at the top of the same page: it opens the TV's Accessibility settings, where you switch on **PavlovTV buttons**. Then PavlovTV can assign those buttons too, and all your buttons work over YouTube or any other app.
 </details>
 
 <details>

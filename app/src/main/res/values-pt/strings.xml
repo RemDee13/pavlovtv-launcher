@@ -391,8 +391,8 @@
     <string name="buttons_cleared">Botão removido</string>
     <string name="buttons_everywhere">Botões em qualquer app</string>
     <string name="buttons_everywhere_on">Ligado: os botões funcionam sobre qualquer app</string>
-    <string name="buttons_everywhere_off">Desligado: os botões funcionam só na tela inicial do PavlovTV. Abra Acessibilidade e ative “Botões do PavlovTV”.</string>
-    <string name="buttons_everywhere_note">Se um botão não faz nada nem na tela inicial, a TV o guarda para si. Ativar isto costuma ajudar.</string>
+    <string name="buttons_everywhere_off">Desligado: os botões especiais do controle não chegam ao PavlovTV. Abra Acessibilidade e ative “Botões do PavlovTV”.</string>
+    <string name="buttons_everywhere_note">A TV costuma ficar com os botões especiais (todos os apps, mídia, modo de imagem, AD…) antes que qualquer app os veja. O PavlovTV só pode defini-los e usá-los com isto ativado. Seus botões também funcionarão sobre outros apps.</string>
     <string name="buttons_service_label">Botões do PavlovTV</string>
     <string name="buttons_service_description">Permite que os botões do controle definidos no PavlovTV abram suas telas a partir de qualquer app. Só vê toques de teclas, fica só com os botões definidos, não lê nada da tela e não envia nada.</string>
     <string name="buttons_accessibility_failed">Não foi possível abrir Acessibilidade</string>
@@ -415,4 +415,6 @@
     <string name="search_youtube">“%1$s” no YouTube</string>
     <string name="search_everywhere">“%1$s” na busca da TV</string>
     <string name="search_voice_failed">Entrada de voz indisponível nesta TV</string>
+    <string name="buttons_capture_service_hint">Nada acontece? A TV guarda esse botão para si. Ative “Botões em qualquer app” e pressione de novo.</string>
+    <string name="buttons_turn_on">Ativar</string>
 </resources>

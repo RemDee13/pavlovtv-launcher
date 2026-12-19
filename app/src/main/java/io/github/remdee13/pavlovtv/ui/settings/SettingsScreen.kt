@@ -297,7 +297,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
             onDismiss = { dialog = null },
             onDone = { url -> if (url.startsWith("http")) vm.update { it.copy(wallpaper = it.wallpaper.copy(kind = WallpaperKind.URL, url = url)) } },
         )
-        is SettingsDialog.Capture -> ButtonCaptureDialog(vm, s, d.action) { dialog = null }
+        is SettingsDialog.Capture -> ButtonCaptureDialog(vm, s, d.action, actions.openAccessibility) { dialog = null }
         SettingsDialog.Upload -> UploadDialog(onDismiss = { dialog = null }) { file -> usePhoto(vm, file) }
         SettingsDialog.Storage -> StorageImportDialog(onDismiss = { dialog = null }) { file ->
             usePhoto(vm, file)

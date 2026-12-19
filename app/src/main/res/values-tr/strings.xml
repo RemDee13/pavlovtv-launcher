@@ -391,8 +391,8 @@
     <string name="buttons_cleared">Tuş kaldırıldı</string>
     <string name="buttons_everywhere">Tuşlar her uygulamada</string>
     <string name="buttons_everywhere_on">Açık: tuşlar her uygulamanın üzerinde çalışır</string>
-    <string name="buttons_everywhere_off">Kapalı: tuşlar yalnızca PavlovTV ana ekranında çalışır. Erişilebilirlik\'i açın ve “PavlovTV tuşları”nı etkinleştirin.</string>
-    <string name="buttons_everywhere_note">Bir tuş ana ekranda bile bir şey yapmıyorsa TV onu kendine ayırıyordur. Bunu açmak genellikle işe yarar.</string>
+    <string name="buttons_everywhere_off">Kapalı: özel kumanda tuşları PavlovTV\'ye ulaşmaz. Erişilebilirlik\'i açın ve “PavlovTV tuşları”nı etkinleştirin.</string>
+    <string name="buttons_everywhere_note">Özel tuşları (tüm uygulamalar, medya, resim modu, AD…) TV genellikle hiçbir uygulama görmeden kendine alır. PavlovTV bunları yalnızca bu açıkken atayıp kullanabilir. Tuşlarınız diğer uygulamaların üzerinde de çalışır.</string>
     <string name="buttons_service_label">PavlovTV tuşları</string>
     <string name="buttons_service_description">PavlovTV\'de atadığınız kumanda tuşlarının ekranlarını her uygulamadan açmasını sağlar. Yalnızca tuş basışlarını görür, sadece atanan tuşları alır, ekrandan hiçbir şey okumaz ve hiçbir yere bir şey göndermez.</string>
     <string name="buttons_accessibility_failed">Erişilebilirlik ayarları açılamadı</string>
@@ -415,4 +415,6 @@
     <string name="search_youtube">YouTube\'da “%1$s”</string>
     <string name="search_everywhere">TV aramasında “%1$s”</string>
     <string name="search_voice_failed">Bu TV\'de sesli giriş kullanılamıyor</string>
+    <string name="buttons_capture_service_hint">Bir şey olmuyor mu? TV bu tuşu kendine ayırıyor. “Tuşlar her uygulamada”yı açın ve tekrar basın.</string>
+    <string name="buttons_turn_on">Aç</string>
 </resources>

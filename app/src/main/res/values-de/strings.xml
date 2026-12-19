@@ -391,8 +391,8 @@
     <string name="buttons_cleared">Taste entfernt</string>
     <string name="buttons_everywhere">Tasten in jeder App</string>
     <string name="buttons_everywhere_on">An: Die Tasten funktionieren über jeder App</string>
-    <string name="buttons_everywhere_off">Aus: Die Tasten funktionieren nur auf dem PavlovTV-Startbildschirm. Öffne Bedienungshilfen und schalte „PavlovTV-Tasten“ ein.</string>
-    <string name="buttons_everywhere_note">Wenn eine Taste selbst auf dem Startbildschirm nichts tut, behält der Fernseher sie für sich. Das hier einzuschalten hilft meistens.</string>
+    <string name="buttons_everywhere_off">Aus: Sondertasten der Fernbedienung erreichen PavlovTV nicht. Öffne Bedienungshilfen und schalte „PavlovTV-Tasten“ ein.</string>
+    <string name="buttons_everywhere_note">Sondertasten (alle Apps, Medien, Bildmodus, AD…) nimmt der Fernseher meist für sich, bevor eine App sie sieht. PavlovTV kann sie nur damit belegen und nutzen. Außerdem funktionieren deine Tasten dann über anderen Apps.</string>
     <string name="buttons_service_label">PavlovTV-Tasten</string>
     <string name="buttons_service_description">Lässt die in PavlovTV belegten Fernbedienungstasten seine Bildschirme aus jeder App öffnen. Sieht nur Tastendrücke, nimmt nur die belegten Tasten, liest nichts vom Bildschirm und sendet nichts irgendwohin.</string>
     <string name="buttons_accessibility_failed">Bedienungshilfen konnten nicht geöffnet werden</string>
@@ -415,4 +415,6 @@
     <string name="search_youtube">„%1$s“ auf YouTube</string>
     <string name="search_everywhere">„%1$s“ in der TV-Suche</string>
     <string name="search_voice_failed">Spracheingabe ist auf diesem Fernseher nicht verfügbar</string>
+    <string name="buttons_capture_service_hint">Passiert nichts? Der Fernseher behält diese Taste für sich. Schalte „Tasten in jeder App“ ein und drücke sie erneut.</string>
+    <string name="buttons_turn_on">Einschalten</string>
 </resources>

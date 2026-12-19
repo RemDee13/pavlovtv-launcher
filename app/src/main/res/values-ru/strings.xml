@@ -391,8 +391,8 @@
     <string name="buttons_cleared">Кнопка отвязана</string>
     <string name="buttons_everywhere">Кнопки в любом приложении</string>
     <string name="buttons_everywhere_on">Включено: кнопки работают поверх любого приложения</string>
-    <string name="buttons_everywhere_off">Выключено: кнопки работают только на главном экране PavlovTV. Откройте «Спец. возможности» и включите «Кнопки PavlovTV».</string>
-    <string name="buttons_everywhere_note">Если кнопка не срабатывает даже на главном экране, телевизор оставляет её себе. Обычно помогает включить этот пункт.</string>
+    <string name="buttons_everywhere_off">Выключено: особые кнопки пульта до PavlovTV не доходят. Откройте «Спец. возможности» и включите «Кнопки PavlovTV».</string>
+    <string name="buttons_everywhere_note">Особые кнопки (все приложения, медиа, режим картинки, AD…) телевизор обычно забирает себе раньше любого приложения. PavlovTV может назначить и использовать их, только если этот пункт включён. Заодно кнопки заработают поверх других приложений.</string>
     <string name="buttons_service_label">Кнопки PavlovTV</string>
     <string name="buttons_service_description">Позволяет кнопкам пульта, назначенным в PavlovTV, открывать его экраны из любого приложения. Видит только нажатия кнопок, забирает лишь назначенные, ничего не читает с экрана и никуда не отправляет.</string>
     <string name="buttons_accessibility_failed">Не удалось открыть «Спец. возможности»</string>
@@ -415,4 +415,6 @@
     <string name="search_youtube">«%1$s» на YouTube</string>
     <string name="search_everywhere">«%1$s» в поиске телевизора</string>
     <string name="search_voice_failed">Голосовой ввод на этом телевизоре недоступен</string>
+    <string name="buttons_capture_service_hint">Ничего не происходит? Телевизор оставляет эту кнопку себе. Включите «Кнопки в любом приложении» и нажмите её снова.</string>
+    <string name="buttons_turn_on">Включить</string>
 </resources>

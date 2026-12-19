@@ -31,8 +31,8 @@ android {
         applicationId = "io.github.remdee13.pavlovtv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
         resourceConfigurations += listOf("en", "ru", "es", "tr", "de", "fr", "pt")
     }
 

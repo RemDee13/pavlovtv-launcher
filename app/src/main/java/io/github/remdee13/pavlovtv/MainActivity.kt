@@ -151,22 +151,10 @@ class MainActivity : ComponentActivity() {
     /** Remote buttons the user tied to PavlovTV screens, while PavlovTV is in front. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val hub = graph.buttons
-        hub.captured?.let { (keyCode, scanCode) ->
-            if (event.keyCode == keyCode && event.scanCode == scanCode) {
-                // The release of the key just assigned: the screen never saw it go down.
-                hub.captured = null
-                if (event.action == KeyEvent.ACTION_UP) return true
-            }
-        }
-        val capture = hub.capture
-        if (capture != null) {
-            // Settings waits for a button to assign. Arrows, OK and Back still move around the dialog.
-            if (!RemoteButtons.assignable(event)) return super.dispatchKeyEvent(event)
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                hub.captured = event.keyCode to event.scanCode
-                capture(event)
-            }
-            return true
+        when (hub.captureKey(event)) {
+            true -> return true
+            false -> return super.dispatchKeyEvent(event)
+            null -> Unit
         }
         val action = RemoteButtons.find(graph.settings.current.buttons, event) ?: return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) hub.perform(action)
