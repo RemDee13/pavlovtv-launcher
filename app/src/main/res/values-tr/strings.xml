@@ -417,4 +417,19 @@
     <string name="search_voice_failed">Bu TV\'de sesli giriş kullanılamıyor</string>
     <string name="buttons_capture_service_hint">Bir şey olmuyor mu? TV bu tuşu kendine ayırıyor. “Tuşlar her uygulamada”yı açın ve tekrar basın.</string>
     <string name="buttons_turn_on">Aç</string>
+    <string name="backup_title">Yedekleme</string>
+    <string name="backup_row">Ayarlar telefonunuzda</string>
+    <string name="backup_row_hint">Dosya olarak kaydedin; TV sıfırlandıktan sonra geri yükleyin veya başka bir TV\'ye aktarın</string>
+    <string name="backup_step3">3. Ayarları indirin ya da geri yüklemek için kayıtlı bir dosya seçin</string>
+    <string name="backup_note">Kaydedilenler: uygulamalar ve sıraları, şehirler, haberler, kurlar, duvar kâğıdı, ekran koruyucu, kumanda tuşları ve dil. Favori resimler TV\'de kalır.</string>
+    <string name="backup_restored">Ayarlar geri yüklendi</string>
+    <string name="backup_page_title">PavlovTV ayarları</string>
+    <string name="backup_page_save_hint">Bu telefonda bir kopya saklayın: TV sıfırlandıktan sonra ya da başka bir TV\'yi aynı şekilde kurmak için.</string>
+    <string name="backup_page_save">Ayarları indir</string>
+    <string name="backup_page_restore_hint">Ayarlarını TV\'ye aktarmak için kayıtlı bir dosya seçin. Mevcut ayarların yerini alır.</string>
+    <string name="backup_page_restore">Dosya seç ve geri yükle</string>
+    <string name="backup_page_confirm">TV\'nin ayarları bu dosyadakilerle değiştirilsin mi?</string>
+    <string name="backup_page_restoring">Geri yükleniyor…</string>
+    <string name="backup_page_done">Tamam: TV artık bu ayarları kullanıyor.</string>
+    <string name="backup_page_bad">Bu bir PavlovTV ayar dosyası değil.</string>
 </resources>

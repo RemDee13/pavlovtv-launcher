@@ -401,7 +401,8 @@ fun HomeScreen(
 
 @Composable
 private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favorite: Boolean?, actions: HomeActions) {
-    val now by rememberNow(1000L)
+    // Hours and minutes only; rememberNow lands on the minute, so the clock still turns on time.
+    val now by rememberNow(60_000L)
     val locale = currentLocale()
     val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
     Row(

@@ -35,7 +35,7 @@ class LanServer(
 ) {
     class Request(val method: String, val path: String, val body: ByteArray)
 
-    class Response(val code: Int, val type: String, val body: ByteArray) {
+    class Response(val code: Int, val type: String, val body: ByteArray, val fileName: String? = null) {
         companion object {
             fun html(html: String) = Response(200, "text/html; charset=utf-8", html.toByteArray())
             fun json(json: String) = Response(200, "application/json; charset=utf-8", json.toByteArray())
@@ -51,6 +51,7 @@ class LanServer(
     private var socket: ServerSocket? = null
     private var job: Job? = null
     private val clients = AtomicInteger()
+    private val misses = AtomicInteger()
     /** Bodies are held in memory: only a couple at once, whatever a phone or a stranger sends. */
     private val bodies = Semaphore(MAX_BODIES)
 
@@ -109,7 +110,12 @@ class LanServer(
         val path = when {
             fullPath == "/$token" -> ""
             fullPath.startsWith("/$token/") -> fullPath.removePrefix("/$token/")
-            else -> return respond(out, Response.text(404, "not found"))
+            else -> {
+                // Someone on the Wi-Fi trying tokens: after a few dozen misses the page closes for good
+                // (the screen on the TV shows a new token next time it opens).
+                if (misses.incrementAndGet() >= MAX_MISSES) stop()
+                return respond(out, Response.text(404, "not found"))
+            }
         }
         if (length < 0 || length > maxBody) return respond(out, Response.text(413, "too large"))
         bodies.withPermit {
@@ -142,6 +148,8 @@ class LanServer(
         }
         out.write(
             ("HTTP/1.1 ${response.code} $status\r\nContent-Type: ${response.type}\r\n" +
+                // A file to keep: the phone saves it instead of showing it.
+                (response.fileName?.let { "Content-Disposition: attachment; filename=\"$it\"\r\n" } ?: "") +
                 "Content-Length: ${response.body.size}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n").toByteArray(),
         )
         out.write(response.body)
@@ -152,6 +160,8 @@ class LanServer(
         private const val PREFERRED_PORT = 8765
         private const val MAX_CLIENTS = 16
         private const val MAX_BODIES = 2
+        /** A phone opening the QR code never misses; a browser may ask for /favicon.ico once or twice. */
+        private const val MAX_MISSES = 30
 
         /** Escapes text for HTML. */
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

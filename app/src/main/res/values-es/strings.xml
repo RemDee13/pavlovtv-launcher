@@ -417,4 +417,19 @@
     <string name="search_voice_failed">La entrada de voz no está disponible en esta TV</string>
     <string name="buttons_capture_service_hint">¿No pasa nada? La TV se queda ese botón. Activa «Botones en cualquier app» y vuelve a pulsarlo.</string>
     <string name="buttons_turn_on">Activar</string>
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_row">Ajustes en tu móvil</string>
+    <string name="backup_row_hint">Guárdalos como archivo y recupéralos tras reiniciar la TV, o pásalos a otra TV</string>
+    <string name="backup_step3">3. Descarga los ajustes o elige un archivo guardado para restaurarlo</string>
+    <string name="backup_note">Se guardan: apps y su orden, ciudades, noticias, cambios, fondo, salvapantallas, botones del mando e idioma. Las imágenes favoritas se quedan en la TV.</string>
+    <string name="backup_restored">Ajustes restaurados</string>
+    <string name="backup_page_title">Ajustes de PavlovTV</string>
+    <string name="backup_page_save_hint">Guarda una copia en este móvil: para después de reiniciar la TV o para configurar otra TV igual.</string>
+    <string name="backup_page_save">Descargar ajustes</string>
+    <string name="backup_page_restore_hint">Elige un archivo guardado para llevar sus ajustes a la TV. Los actuales se sustituirán.</string>
+    <string name="backup_page_restore">Elegir archivo y restaurar</string>
+    <string name="backup_page_confirm">¿Sustituir los ajustes de la TV por los de este archivo?</string>
+    <string name="backup_page_restoring">Restaurando…</string>
+    <string name="backup_page_done">Listo: la TV ya tiene estos ajustes.</string>
+    <string name="backup_page_bad">Este no es un archivo de ajustes de PavlovTV.</string>
 </resources>

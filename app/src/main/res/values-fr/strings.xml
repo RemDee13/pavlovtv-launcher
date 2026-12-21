@@ -417,4 +417,19 @@
     <string name="search_voice_failed">La saisie vocale n\'est pas disponible sur ce téléviseur</string>
     <string name="buttons_capture_service_hint">Rien ne se passe ? Le téléviseur garde cette touche pour lui. Activez « Touches dans toutes les apps » et appuyez à nouveau.</string>
     <string name="buttons_turn_on">Activer</string>
+    <string name="backup_title">Sauvegarde</string>
+    <string name="backup_row">Réglages sur votre téléphone</string>
+    <string name="backup_row_hint">Enregistrez-les dans un fichier, récupérez-les après une réinitialisation du téléviseur ou copiez-les sur un autre</string>
+    <string name="backup_step3">3. Téléchargez les réglages, ou choisissez un fichier enregistré pour le restaurer</string>
+    <string name="backup_note">Sont enregistrés : applis et leur ordre, villes, actualités, cours, fond d\'écran, économiseur, touches de la télécommande et langue. Les images favorites restent sur le téléviseur.</string>
+    <string name="backup_restored">Réglages restaurés</string>
+    <string name="backup_page_title">Réglages PavlovTV</string>
+    <string name="backup_page_save_hint">Gardez une copie sur ce téléphone : pour après une réinitialisation du téléviseur, ou pour régler un autre téléviseur de la même façon.</string>
+    <string name="backup_page_save">Télécharger les réglages</string>
+    <string name="backup_page_restore_hint">Choisissez un fichier enregistré pour mettre ses réglages sur le téléviseur. Les réglages actuels seront remplacés.</string>
+    <string name="backup_page_restore">Choisir un fichier et restaurer</string>
+    <string name="backup_page_confirm">Remplacer les réglages du téléviseur par ceux de ce fichier ?</string>
+    <string name="backup_page_restoring">Restauration…</string>
+    <string name="backup_page_done">C\'est fait : le téléviseur a maintenant ces réglages.</string>
+    <string name="backup_page_bad">Ce n\'est pas un fichier de réglages PavlovTV.</string>
 </resources>

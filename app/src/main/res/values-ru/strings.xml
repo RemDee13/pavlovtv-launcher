@@ -417,4 +417,19 @@
     <string name="search_voice_failed">Голосовой ввод на этом телевизоре недоступен</string>
     <string name="buttons_capture_service_hint">Ничего не происходит? Телевизор оставляет эту кнопку себе. Включите «Кнопки в любом приложении» и нажмите её снова.</string>
     <string name="buttons_turn_on">Включить</string>
+    <string name="backup_title">Резервная копия</string>
+    <string name="backup_row">Настройки на телефоне</string>
+    <string name="backup_row_hint">Сохраните их файлом и верните после сброса ТВ или перенесите на другой ТВ</string>
+    <string name="backup_step3">3. Скачайте настройки или выберите сохранённый файл, чтобы восстановить их</string>
+    <string name="backup_note">Сохраняются: приложения и их порядок, города, новости, курсы, обои, заставка, кнопки пульта и язык. Избранные картинки остаются на ТВ.</string>
+    <string name="backup_restored">Настройки восстановлены</string>
+    <string name="backup_page_title">Настройки PavlovTV</string>
+    <string name="backup_page_save_hint">Сохраните копию на этом телефоне: пригодится после сброса ТВ или чтобы так же настроить другой ТВ.</string>
+    <string name="backup_page_save">Скачать настройки</string>
+    <string name="backup_page_restore_hint">Выберите сохранённый файл, чтобы перенести его настройки на ТВ. Текущие будут заменены.</string>
+    <string name="backup_page_restore">Выбрать файл и восстановить</string>
+    <string name="backup_page_confirm">Заменить настройки ТВ настройками из этого файла?</string>
+    <string name="backup_page_restoring">Восстанавливаем…</string>
+    <string name="backup_page_done">Готово: на ТВ теперь эти настройки.</string>
+    <string name="backup_page_bad">Это не файл настроек PavlovTV.</string>
 </resources>

@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.4.0:** voice search for your apps, inputs and YouTube, your own remote buttons for any PavlovTV screen (even over other apps), and OK on a city flips between its weather and its sun and time. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.4.0)
+> **New in 0.5.0:** keep your settings on your phone and bring them back after a TV reset, all with a QR code. Also lighter on slow TVs: long articles use far less memory, clocks redraw once a minute, and the picture of the day catches up as soon as the Wi-Fi does. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.5.0)
 
 <br>
 
@@ -328,7 +328,7 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Approximate city by IP | [GeoJS](https://www.geojs.io) | “Detect automatically” is on |
 | Wallpapers | Bing, Lorem Picsum, Wikimedia Commons, Art Institute of Chicago, NASA | You chose that source |
 | Headlines | Only the feeds and sites you chose, plus Bing News for topics you search | News widget is on |
-| Photos and links from your phone | A small web page served by the TV itself, on your Wi-Fi only | While that screen is open |
+| Photos, links and settings backups from your phone | A small web page served by the TV itself, on your Wi-Fi only | While that screen is open |
 | New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
 | Voice search | The TV's own speech recognizer (Google on most TVs); PavlovTV only gets the text back | You press 🔍 or your search button |
 
@@ -467,6 +467,13 @@ From 0.3.0 on, press **Update to …** at the top of the home screen when it app
 </details>
 
 <details>
+<summary><b>How do I keep my settings before a TV reset?</b></summary>
+
+Settings → About → **Settings on your phone**, then scan the QR code with a phone on the same Wi-Fi. The page that opens has **Download settings**: it saves a small `pavlovtv-settings.json` file on the phone. After the reset, install PavlovTV again, open the same screen and choose **Choose a file and restore**. Apps and their order, hidden apps, cities, news, rates, wallpaper, screensaver, remote buttons and language come back. Favorite pictures are not in the file. The same file sets up a second TV the same way.
+
+</details>
+
+<details>
 <summary><b>How does voice search work?</b></summary>
 
 Press **🔍** at the top of the home screen (or a remote button you set for it) and speak. PavlovTV uses the TV's own voice input, so it needs no microphone permission of its own. It shows matching apps, even if you said the name in another alphabet (“ютуб” finds YouTube), matching inputs like HDMI 2, and buttons that send the same words to YouTube or to the TV's search. You can also type in the field. The remote's own Google Assistant button stays with the TV.
@@ -483,7 +490,7 @@ Ordinary buttons work while PavlovTV is on screen. Special ones (the all-apps bu
 <details>
 <summary><b>Does it work without the internet?</b></summary>
 
-Apps, favorites and the built-in gradient wallpapers work offline. Weather, news and online wallpapers need a connection.
+Apps, favorites and the built-in gradient wallpapers work offline. Weather, news and online wallpapers need a connection; when the TV starts before its Wi-Fi, they catch up as soon as the internet is back.
 
 </details>
 
@@ -512,6 +519,7 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Updates from the TV itself
 - [x] Voice search from the home screen
 - [x] Your own remote buttons
+- [x] Settings backup to your phone
 - [ ] Calendar widget
 - [ ] Testing on more TVs and boxes
 - [ ] More languages, with your help

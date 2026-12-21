@@ -112,7 +112,8 @@ private val SunColor = Color(0xFFFFC94D)
  */
 @Composable
 fun CitiesWidget(cities: List<City>, use24h: Boolean, unit: TempUnit, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val now by rememberNow(1000L)
+    // Nothing here shows seconds: one redraw a minute, on the minute (a slow TV feels every one).
+    val now by rememberNow(60_000L)
     val locale = currentLocale()
     val main = cities.firstOrNull() ?: return
     val others = cities.drop(1).take(LauncherSettings.HOME_CITIES - 1)

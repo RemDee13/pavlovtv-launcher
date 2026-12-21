@@ -25,6 +25,11 @@ import java.time.format.DateTimeFormatter
 @Serializable
 data class RemoteImage(val url: String, val caption: String = "", val thumb: String = "")
 
+/** [day] is when the list was fetched: an older one means the source could not be reached today. */
+data class Feed(val images: List<RemoteImage>, val day: String) {
+    val fresh: Boolean get() = day == LocalDate.now().toString()
+}
+
 @Serializable
 private data class FeedCache(val source: OnlineSource, val day: String, val images: List<RemoteImage>)
 
@@ -39,15 +44,19 @@ private data class FeedCache(val source: OnlineSource, val day: String, val imag
 class ImageFeeds(context: Context, private val http: Http) {
     private val dir = File(context.cacheDir, "feeds").apply { mkdirs() }
 
-    suspend fun images(source: OnlineSource, language: String, force: Boolean = false): List<RemoteImage> {
+    suspend fun images(source: OnlineSource, language: String, force: Boolean = false): List<RemoteImage> =
+        feed(source, language, force).images
+
+    /** Today's list; offline, the last one fetched, with its own day so the caller can tell. */
+    suspend fun feed(source: OnlineSource, language: String, force: Boolean = false): Feed {
         val today = LocalDate.now().toString()
         val file = File(dir, "${source.name.lowercase()}.json")
         val cached = runCatching { Http.json.decodeFromString<FeedCache>(file.readText()) }.getOrNull()
-        if (!force && cached != null && cached.day == today && cached.images.isNotEmpty()) return cached.images
+        if (!force && cached != null && cached.day == today && cached.images.isNotEmpty()) return Feed(cached.images, today)
         val fresh = runCatching { fetch(source, language) }.getOrDefault(emptyList())
-        if (fresh.isEmpty()) return cached?.images.orEmpty()
+        if (fresh.isEmpty()) return Feed(cached?.images.orEmpty(), cached?.day.orEmpty())
         withContext(Dispatchers.IO) { runCatching { file.writeText(Http.json.encodeToString(FeedCache(source, today, fresh))) } }
-        return fresh
+        return Feed(fresh, today)
     }
 
     private suspend fun fetch(source: OnlineSource, language: String): List<RemoteImage> = when (source) {

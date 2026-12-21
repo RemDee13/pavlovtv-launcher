@@ -417,4 +417,19 @@
     <string name="search_voice_failed">Spracheingabe ist auf diesem Fernseher nicht verfügbar</string>
     <string name="buttons_capture_service_hint">Passiert nichts? Der Fernseher behält diese Taste für sich. Schalte „Tasten in jeder App“ ein und drücke sie erneut.</string>
     <string name="buttons_turn_on">Einschalten</string>
+    <string name="backup_title">Sicherung</string>
+    <string name="backup_row">Einstellungen auf dem Handy</string>
+    <string name="backup_row_hint">Als Datei sichern, nach einem TV-Reset zurückholen oder auf einen anderen TV übertragen</string>
+    <string name="backup_step3">3. Einstellungen herunterladen oder eine gespeicherte Datei zum Wiederherstellen wählen</string>
+    <string name="backup_note">Gesichert werden: Apps und ihre Reihenfolge, Städte, Nachrichten, Kurse, Hintergrund, Bildschirmschoner, Fernbedienungstasten und Sprache. Lieblingsbilder bleiben auf dem TV.</string>
+    <string name="backup_restored">Einstellungen wiederhergestellt</string>
+    <string name="backup_page_title">PavlovTV-Einstellungen</string>
+    <string name="backup_page_save_hint">Bewahre eine Kopie auf diesem Handy auf: für nach einem TV-Reset oder um einen anderen TV genauso einzurichten.</string>
+    <string name="backup_page_save">Einstellungen herunterladen</string>
+    <string name="backup_page_restore_hint">Wähle eine gespeicherte Datei, um ihre Einstellungen auf den TV zu bringen. Die aktuellen werden ersetzt.</string>
+    <string name="backup_page_restore">Datei wählen und wiederherstellen</string>
+    <string name="backup_page_confirm">Die Einstellungen des TV durch die aus dieser Datei ersetzen?</string>
+    <string name="backup_page_restoring">Wird wiederhergestellt…</string>
+    <string name="backup_page_done">Fertig: Der TV hat jetzt diese Einstellungen.</string>
+    <string name="backup_page_bad">Das ist keine PavlovTV-Einstellungsdatei.</string>
 </resources>

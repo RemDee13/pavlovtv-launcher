@@ -418,4 +418,19 @@
     <string name="search_voice_failed">Voice input isn\'t available on this TV</string>
     <string name="buttons_capture_service_hint">Nothing happens? The TV keeps that button for itself. Turn on “Buttons in any app” and press it again.</string>
     <string name="buttons_turn_on">Turn on</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_row">Settings on your phone</string>
+    <string name="backup_row_hint">Save them as a file, bring them back after a TV reset or copy them to another TV</string>
+    <string name="backup_step3">3. Download the settings, or choose a saved file to restore it</string>
+    <string name="backup_note">Saved: apps and their order, cities, news, rates, wallpaper, screensaver, remote buttons and language. Favorite pictures stay on the TV.</string>
+    <string name="backup_restored">Settings restored</string>
+    <string name="backup_page_title">PavlovTV settings</string>
+    <string name="backup_page_save_hint">Keep a copy on this phone: for after a TV reset, or to set up another TV the same way.</string>
+    <string name="backup_page_save">Download settings</string>
+    <string name="backup_page_restore_hint">Choose a saved file to put its settings on the TV. The ones there now will be replaced.</string>
+    <string name="backup_page_restore">Choose a file and restore</string>
+    <string name="backup_page_confirm">Replace the TV\'s settings with this file?</string>
+    <string name="backup_page_restoring">Restoring…</string>
+    <string name="backup_page_done">Done: the TV has these settings now.</string>
+    <string name="backup_page_bad">This is not a PavlovTV settings file.</string>
 </resources>

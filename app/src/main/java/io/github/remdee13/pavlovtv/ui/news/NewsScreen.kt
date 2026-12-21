@@ -72,7 +72,8 @@ fun NewsScreen(vm: LauncherViewModel, startIndex: Int, read: Boolean, onBack: ()
     val loading by vm.newsLoading.collectAsState()
     val start = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
     var focusIndex by remember { mutableIntStateOf(start) }
-    var reading by remember { mutableStateOf(if (read && items.isNotEmpty()) start else null) }
+    // The story itself, not its place: news refresh every 20 minutes and the list moves under the reader.
+    var reading by remember { mutableStateOf(if (read) items.getOrNull(start) else null) }
     var refocus by remember { mutableIntStateOf(0) }
     var focusedCard by remember { mutableIntStateOf(-1) }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = start)
@@ -111,29 +112,29 @@ fun NewsScreen(vm: LauncherViewModel, startIndex: Int, read: Boolean, onBack: ()
                         },
                         onClick = {
                             focusIndex = index
-                            reading = index
+                            reading = item
                         },
                     )
                 }
             }
         }
-        reading?.let { index ->
-            val item = items.getOrNull(index)
-            if (item != null) {
-                ArticleReader(
-                    item = item,
-                    load = vm::article,
-                    hasPrevious = index > 0,
-                    hasNext = index < items.lastIndex,
-                    onPrevious = { reading = index - 1 },
-                    onNext = { reading = index + 1 },
-                    onBack = {
-                        focusIndex = index
-                        reading = null
-                        refocus++
-                    },
-                )
-            }
+        reading?.let { item ->
+            // Gone from a fresh list: it stays open, only Left/Right have nowhere to go.
+            val index = items.indexOfFirst { it.sameStory(item) }
+            ArticleReader(
+                item = item,
+                load = vm::article,
+                hasPrevious = index > 0,
+                hasNext = index in 0 until items.lastIndex,
+                onPrevious = { if (index > 0) reading = items[index - 1] },
+                onNext = { if (index in 0 until items.lastIndex) reading = items[index + 1] },
+                onBack = {
+                    if (index >= 0) focusIndex = index
+                    focusIndex = focusIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+                    reading = null
+                    refocus++
+                },
+            )
         }
     }
     LaunchedEffect(refocus) {
@@ -217,3 +218,7 @@ private fun placeholder(source: String): Brush {
     val bottom = Color.hsl(((hue + 40) % 360).toFloat(), 0.4f, 0.16f)
     return Brush.linearGradient(listOf(top, bottom))
 }
+
+/** The same story after a refresh: its link when it has one, otherwise everything about it. */
+private fun NewsItem.sameStory(other: NewsItem): Boolean =
+    if (link.isNotEmpty()) link == other.link else this == other

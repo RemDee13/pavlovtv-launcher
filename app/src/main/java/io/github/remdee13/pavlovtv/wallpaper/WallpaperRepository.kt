@@ -95,14 +95,16 @@ class WallpaperRepository(
             return@withLock
         }
         val language = AppLocale.effectiveLanguage(context)
-        val images = feeds.images(config.online, language)
-        if (images.isEmpty()) {
-            // Offline: keep whatever we showed last time for this source.
-            _current.value = previous?.takeIf { it.source == config.online }?.let { WallpaperModel.Image(it.url, it.caption) }
+        val feed = feeds.feed(config.online, language)
+        val images = feed.images
+        val sameSource = previous?.source == config.online
+        // Offline (often the TV coming on before its Wi-Fi): keep what was shown last time, and leave
+        // the saved pick on its old day so the next check, or the network coming back, tries again.
+        if (images.isEmpty() || !feed.fresh && !next && sameSource) {
+            _current.value = previous?.takeIf { sameSource }?.let { WallpaperModel.Image(it.url, it.caption) }
                 ?: WallpaperModel.Gradient(config.gradient)
             return@withLock
         }
-        val sameSource = previous?.source == config.online
         val pick = when (config.online) {
             // "Picture of the day" sources start with today's picture and then walk back in time.
             OnlineSource.BING, OnlineSource.WIKIMEDIA -> if (next && sameSource) {
@@ -114,7 +116,8 @@ class WallpaperRepository(
             else -> images.filter { it.url != previous?.url }.randomOrNull() ?: images.first()
         }
         withContext(Dispatchers.IO) {
-            runCatching { pickFile.writeText(Http.json.encodeToString(OnlinePick(config.online, today, pick.url, pick.caption))) }
+            // A pick from yesterday's list is dated yesterday: it is replaced once the source answers.
+            runCatching { pickFile.writeText(Http.json.encodeToString(OnlinePick(config.online, feed.day, pick.url, pick.caption))) }
         }
         _current.value = WallpaperModel.Image(pick.url, pick.caption)
     }

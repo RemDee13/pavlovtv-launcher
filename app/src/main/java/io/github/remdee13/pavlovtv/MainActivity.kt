@@ -1,6 +1,9 @@
 package io.github.remdee13.pavlovtv
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -91,6 +94,9 @@ import io.github.remdee13.pavlovtv.wallpaper.Gradients
 import io.github.remdee13.pavlovtv.wallpaper.WallpaperModel
 import io.github.remdee13.pavlovtv.wallpaper.WallpaperComposer
 import io.github.remdee13.pavlovtv.wallpaper.drawGradientPreset
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -230,6 +236,13 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                 delay(STALE_CHECK_MS)
                 vm.refreshStale()
             }
+        }
+    }
+    // A TV often shows the launcher before its Wi-Fi is up: catch up as soon as the internet answers,
+    // instead of up to ten minutes later (or tomorrow, for the picture of the day).
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            internetBack(activity).collect { vm.refreshStale() }
         }
     }
 
@@ -372,9 +385,9 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                         previewScreensaver = { layer = Layer.SaverPreview },
                         requestRecPermission = { runCatching { recPermission.launch(RecommendationsRepository.PERMISSION) } },
                         installUpdate = runUpdate,
-                        setLanguage = { tag ->
+                        setLanguage = { tag, page ->
                             AppLocale.store(activity, tag)
-                            activity.intent.putExtra(EXTRA_REOPEN_SETTINGS, SettingsPage.LANGUAGE.name)
+                            activity.intent.putExtra(EXTRA_REOPEN_SETTINGS, page.name)
                             activity.recreate()
                         },
                         openAccessibility = {
@@ -487,3 +500,32 @@ internal fun favoriteToast(context: android.content.Context, result: Boolean?) {
 }
 
 internal const val STALE_CHECK_MS = 10 * 60_000L
+
+/** Emits each time the default network turns into one that reaches the internet. */
+private fun internetBack(context: Context): Flow<Unit> = callbackFlow {
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    if (connectivity == null) {
+        close()
+        return@callbackFlow
+    }
+    // Offline now, or online: only a change from offline to online is news.
+    val current = runCatching { connectivity.getNetworkCapabilities(connectivity.activeNetwork) }.getOrNull()
+    val callback = object : ConnectivityManager.NetworkCallback() {
+        var online = current?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        var tracked: Network? = runCatching { connectivity.activeNetwork }.getOrNull()
+
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+            val now = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            if (now && !online) trySend(Unit)
+            online = now
+            tracked = network
+        }
+
+        override fun onLost(network: Network) {
+            // A late "lost" for the network the TV just left must not count as going offline.
+            if (network == tracked) online = false
+        }
+    }
+    runCatching { connectivity.registerDefaultNetworkCallback(callback) }.onFailure { close() }
+    awaitClose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
+}

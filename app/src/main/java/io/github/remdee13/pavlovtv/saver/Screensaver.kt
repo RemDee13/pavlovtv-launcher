@@ -201,7 +201,8 @@ private fun SlideView(slide: Slide, motion: Boolean, durationMs: Long) {
 
 @Composable
 private fun SaverClock(use24h: Boolean) {
-    val now by rememberNow(1000L)
+    // No seconds on screen: a redraw a minute, on the minute, for hours on end.
+    val now by rememberNow(60_000L)
     val locale = currentLocale()
     val time = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
     Column {

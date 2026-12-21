@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +41,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -209,12 +217,44 @@ private fun Block(block: ArticleBlock) {
             Text(block.text, style = BodyStyle.copy(fontStyle = FontStyle.Italic, color = Color.White))
         }
         is ArticleBlock.Picture -> Column {
-            AsyncImage(
-                model = remember(block.url) { ImageRequest.Builder(context).data(block.url).size(1520, 1200).crossfade(200).build() },
-                contentDescription = block.caption,
-                contentScale = ContentScale.FillWidth,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).clip(RoundedCornerShape(16.dp)),
-            )
+            // A long story can hold dozens of photos, ~4 MB each once decoded: only those within a
+            // screen of the visible part are kept, which a 1 GB TV can afford. A photo scrolled away
+            // keeps its height, so the text does not jump.
+            val density = LocalDensity.current
+            var near by remember(block.url) { mutableStateOf(false) }
+            var height by remember(block.url) { mutableIntStateOf(0) }
+            var failed by remember(block.url) { mutableStateOf(false) }
+            // Until it has loaded once, a picture holds a typical photo's height: a long jump down
+            // lands on the same text as when the picture appears.
+            val reserved = when {
+                height > 0 -> with(density) { height.toDp() }
+                failed -> 0.dp
+                else -> 300.dp
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = reserved)
+                    .onGloballyPositioned { c ->
+                        val screen = c.findRootCoordinates().size.height
+                        val top = c.positionInRoot().y
+                        near = top < 2f * screen && top + c.size.height > -screen.toFloat()
+                    },
+            ) {
+                if (near) {
+                    AsyncImage(
+                        model = remember(block.url) { ImageRequest.Builder(context).data(block.url).size(1520, 1200).crossfade(200).build() },
+                        contentDescription = block.caption,
+                        contentScale = ContentScale.FillWidth,
+                        onError = { failed = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 460.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .onSizeChanged { if (it.height > 0) height = it.height },
+                    )
+                }
+            }
             block.caption?.let {
                 Spacer(Modifier.height(6.dp))
                 Text(it, style = Type.small, color = Palette.TextTertiary)

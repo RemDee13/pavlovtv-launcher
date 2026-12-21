@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import io.github.remdee13.pavlovtv.buttons.RemoteAction
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.SettingsRemote
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -145,7 +146,8 @@ class SettingsActions(
     val previewScreensaver: () -> Unit,
     val requestRecPermission: () -> Unit,
     val installUpdate: () -> Unit,
-    val setLanguage: (String) -> Unit,
+    /** Stores the language and restarts the screen in it, back on the given page. */
+    val setLanguage: (String, SettingsPage) -> Unit,
     /** The TV's Accessibility screen, where the remote buttons service is turned on. */
     val openAccessibility: () -> Unit,
 )
@@ -163,6 +165,7 @@ private sealed interface SettingsDialog {
     data object Upload : SettingsDialog
     data object Storage : SettingsDialog
     data class Capture(val action: RemoteAction) : SettingsDialog
+    data object Backup : SettingsDialog
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -250,7 +253,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
                         SettingsPage.BUTTONS -> buttonsPage(vm, s, actions) { dialog = SettingsDialog.Capture(it) }
                         SettingsPage.APPS -> appsPage(vm)
                         SettingsPage.LANGUAGE -> languagePage(actions)
-                        SettingsPage.ABOUT -> aboutPage(vm, s, actions)
+                        SettingsPage.ABOUT -> aboutPage(vm, s, actions) { dialog = SettingsDialog.Backup }
                     }
                 }
             }
@@ -298,6 +301,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
             onDone = { url -> if (url.startsWith("http")) vm.update { it.copy(wallpaper = it.wallpaper.copy(kind = WallpaperKind.URL, url = url)) } },
         )
         is SettingsDialog.Capture -> ButtonCaptureDialog(vm, s, d.action, actions.openAccessibility) { dialog = null }
+        SettingsDialog.Backup -> BackupDialog(onLanguage = { actions.setLanguage(it, SettingsPage.ABOUT) }) { dialog = null }
         SettingsDialog.Upload -> UploadDialog(onDismiss = { dialog = null }) { file -> usePhoto(vm, file) }
         SettingsDialog.Storage -> StorageImportDialog(onDismiss = { dialog = null }) { file ->
             usePhoto(vm, file)
@@ -813,13 +817,13 @@ private fun LazyListScope.languagePage(actions: SettingsActions) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AppLocale.supported.forEach { tag ->
                 val name = if (tag.isEmpty()) stringResource(R.string.language_system) else AppLocale.nativeNames[tag] ?: tag
-                ChoiceRow(name, tag == current, { if (tag != current) actions.setLanguage(tag) })
+                ChoiceRow(name, tag == current, { if (tag != current) actions.setLanguage(tag, SettingsPage.LANGUAGE) })
             }
         }
     }
 }
 
-private fun LazyListScope.aboutPage(vm: LauncherViewModel, s: LauncherSettings, actions: SettingsActions) {
+private fun LazyListScope.aboutPage(vm: LauncherViewModel, s: LauncherSettings, actions: SettingsActions, openBackup: () -> Unit) {
     item {
         Row(verticalAlignment = Alignment.CenterVertically) {
             QrCode(Http.REPO_URL, Modifier.size(132.dp))
@@ -866,6 +870,15 @@ private fun LazyListScope.aboutPage(vm: LauncherViewModel, s: LauncherSettings, 
                 subtitle = stringResource(R.string.update_auto_hint),
             )
         }
+    }
+    item { PageHeader(stringResource(R.string.backup_title)) }
+    item {
+        SettingRow(
+            stringResource(R.string.backup_row),
+            onClick = openBackup,
+            icon = Icons.Outlined.SettingsBackupRestore,
+            subtitle = stringResource(R.string.backup_row_hint),
+        )
     }
     item { PageHeader(stringResource(R.string.about_sources)) }
     item { Hint(stringResource(R.string.about_sources_text)) }
