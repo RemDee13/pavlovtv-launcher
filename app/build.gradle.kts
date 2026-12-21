@@ -1,8 +1,8 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -25,7 +25,13 @@ val hasReleaseSigning = signingProps.getProperty("storeFile")?.let { file(it).ex
 
 android {
     namespace = "io.github.remdee13.pavlovtv"
-    compileSdk = 35
+    // The newer AndroidX libraries compile only against Android 17 (37.1 or later). targetSdk stays
+    // at 35, so the app keeps the runtime behavior it was tested with.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.remdee13.pavlovtv"
@@ -33,7 +39,10 @@ android {
         targetSdk = 35
         versionCode = 8
         versionName = "0.7.0"
-        resourceConfigurations += listOf("en", "ru", "es", "tr", "de", "fr", "pt")
+    }
+
+    androidResources {
+        localeFilters += listOf("en", "ru", "es", "tr", "de", "fr", "pt")
     }
 
     signingConfigs {
@@ -68,9 +77,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -79,6 +85,13 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+// AGP 9 compiles Kotlin itself (built-in Kotlin): the options live in the top-level kotlin block.
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
     }
 }
 
