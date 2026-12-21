@@ -31,8 +31,8 @@ android {
         applicationId = "io.github.remdee13.pavlovtv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
         resourceConfigurations += listOf("en", "ru", "es", "tr", "de", "fr", "pt")
     }
 
@@ -102,4 +102,5 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.jsoup)
     debugImplementation(libs.compose.ui.tooling)
+    testImplementation(libs.junit)
 }

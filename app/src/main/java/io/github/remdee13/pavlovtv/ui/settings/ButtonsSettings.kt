@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Input
 import androidx.compose.material.icons.outlined.Mic
@@ -55,6 +56,7 @@ internal val RemoteAction.title: Int
         RemoteAction.WEATHER -> R.string.button_weather
         RemoteAction.CLOCKS -> R.string.button_clocks
         RemoteAction.RATES -> R.string.button_rates
+        RemoteAction.CALENDAR -> R.string.button_calendar
         RemoteAction.INPUTS -> R.string.button_inputs
         RemoteAction.SETTINGS -> R.string.button_settings
     }
@@ -67,6 +69,7 @@ private val RemoteAction.icon: ImageVector
         RemoteAction.WEATHER -> Icons.Outlined.WbSunny
         RemoteAction.CLOCKS -> Icons.Outlined.Schedule
         RemoteAction.RATES -> Icons.Outlined.CurrencyExchange
+        RemoteAction.CALENDAR -> Icons.Outlined.CalendarMonth
         RemoteAction.INPUTS -> Icons.Outlined.Input
         RemoteAction.SETTINGS -> Icons.Outlined.Tune
     }

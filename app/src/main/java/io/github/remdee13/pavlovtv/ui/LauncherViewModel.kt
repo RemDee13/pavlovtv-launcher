@@ -7,6 +7,7 @@ import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.data.AppLocale
 import io.github.remdee13.pavlovtv.data.ChartRange
 import io.github.remdee13.pavlovtv.data.Article
+import io.github.remdee13.pavlovtv.data.CalendarItem
 import io.github.remdee13.pavlovtv.data.CityInfo
 import io.github.remdee13.pavlovtv.data.CustomFeed
 import io.github.remdee13.pavlovtv.data.LauncherSettings
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @OptIn(FlowPreview::class)
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
@@ -144,6 +146,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 .collect { g.weather.refresh(settings.value, force = true) }
         }
         viewModelScope.launch {
+            settings.map { Triple(it.calendars, it.showHolidays, it.weatherAuto to (it.weatherPlace to it.extraPlaces)) }
+                .distinctUntilChanged().drop(1)
+                .collect { g.calendar.refresh(language) }
+        }
+        viewModelScope.launch {
             settings.map { Triple(it.newsSources, it.customFeeds, it.newsSearches) }
                 .distinctUntilChanged().drop(1)
                 // Several topics are often switched in a row: fetch once they settle.
@@ -161,6 +168,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { g.weather.refresh(settings.value) }
         viewModelScope.launch { g.news.refresh(settings.value, language) }
         viewModelScope.launch { g.recommendations.refresh(force = true) }
+        viewModelScope.launch { g.calendar.refresh(language) }
     }
 
     /**
@@ -172,7 +180,23 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         g.updates.checkIfDue(settings.value.checkUpdates)
         viewModelScope.launch { g.weather.refresh(settings.value) }
         viewModelScope.launch { g.news.refresh(settings.value, language) }
+        viewModelScope.launch { g.calendar.refresh(language) }
     }
+
+    /** Moves when holidays or events arrive: calendar screens read [calendarItems] again. */
+    val calendarVersion: StateFlow<Int> = g.calendar.version
+    val calendarFailed: StateFlow<Set<String>> = g.calendar.failed
+
+    fun calendarItems(from: LocalDate, to: LocalDate): List<CalendarItem> = g.calendar.items(from, to, settings.value)
+
+    fun holidayCountries(): List<String> = g.calendar.countries(settings.value)
+
+    fun ensureCalendarYear(year: Int) = viewModelScope.launch { g.calendar.ensureYear(year, language) }
+
+    fun refreshCalendar() = viewModelScope.launch { g.calendar.refresh(language, force = true) }
+
+    /** Checks an iCal address and adds it; the calendar's name, or null if it is not one. */
+    suspend fun addCalendar(input: String): String? = g.calendar.add(input)
 
     fun refreshNews() = viewModelScope.launch { g.news.refresh(settings.value, language, force = true) }
     fun refreshWeather() = viewModelScope.launch { g.weather.refresh(settings.value, force = true) }

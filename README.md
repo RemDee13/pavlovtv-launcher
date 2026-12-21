@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.5.0:** keep your settings on your phone and bring them back after a TV reset, all with a QR code. Also lighter on slow TVs: long articles use far less memory, clocks redraw once a minute, and the picture of the day catches up as soon as the Wi-Fi does. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.5.0)
+> **New in 0.6.0:** a calendar on home. Public holidays of your cities' countries and the events from your Google, Apple or Outlook calendar, added from the phone with a QR code, no sign-in. OK opens the whole month; with the widget off, today's next event shows next to the date. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.6.0)
 
 <br>
 
@@ -158,6 +158,17 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
       <img src="./assets/readme/icons/flip.svg" width="48" alt="Weather and time icon"><br>
       <b>Weather ↔ time in one press</b><br>
       OK on a city switches between its weather and its sun, moon and time. No trip to the end of the row.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/calendar.svg" width="48" alt="Calendar icon"><br>
+      <b>Calendar</b><br>
+      Today's date, the holidays of your cities' countries and the next events from your Google, Apple or Outlook calendar. OK opens the month.
+    </td>
+    <td valign="top">
+    </td>
+    <td valign="top">
     </td>
   </tr>
 </table>
@@ -308,7 +319,8 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | **Update to …** in the top bar | Downloads the new version and installs it after you confirm |
 | **OK** on an input at the bottom | Switches the TV to that HDMI port, AV or the tuner |
 | **OK** on a city in weather or time | Flips between that city's weather and its sun and time |
-| A button you set in Settings → **Remote buttons** | Opens all apps, voice search, news, weather, time, rates, inputs or settings; press it again to close |
+| **OK** on the date or the calendar widget | Opens the month: move over the days to see what is on, **Channel ▲▼** for another month |
+| A button you set in Settings → **Remote buttons** | Opens all apps, voice search, news, weather, time, rates, the calendar, inputs or settings; press it again to close |
 | **Back** in any screen | Returns to the exact tile you came from |
 
 <br>
@@ -321,7 +333,8 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 |---|---|---|
 | Weather and city search | [Open-Meteo](https://open-meteo.com) | Weather widget is on |
 | Tides, waves and air quality | Open-Meteo Marine and Air Quality | You open the world clock |
-| Public holidays | [Nager.Date](https://date.nager.at) | You open the world clock |
+| Public holidays | [Nager.Date](https://date.nager.at) | You open the world clock, or holidays are on in the calendar |
+| Your calendar's events | Only the iCal links you added (Google, iCloud, Outlook); events are read on the TV and sent nowhere | You added a calendar |
 | Exchange rate for a city's currency | [ExchangeRate-API](https://www.exchangerate-api.com) | You open the world clock |
 | Currencies, metals and stocks | Yahoo Finance | Rates are on |
 | Crypto prices | Binance public market data | You added a crypto pair |
@@ -469,7 +482,20 @@ From 0.3.0 on, press **Update to …** at the top of the home screen when it app
 <details>
 <summary><b>How do I keep my settings before a TV reset?</b></summary>
 
-Settings → About → **Settings on your phone**, then scan the QR code with a phone on the same Wi-Fi. The page that opens has **Download settings**: it saves a small `pavlovtv-settings.json` file on the phone. After the reset, install PavlovTV again, open the same screen and choose **Choose a file and restore**. Apps and their order, hidden apps, cities, news, rates, wallpaper, screensaver, remote buttons and language come back. Favorite pictures are not in the file. The same file sets up a second TV the same way.
+Settings → About → **Settings on your phone**, then scan the QR code with a phone on the same Wi-Fi. The page that opens has **Download settings**: it saves a small `pavlovtv-settings.json` file on the phone. After the reset, install PavlovTV again, open the same screen and choose **Choose a file and restore**. Apps and their order, hidden apps, cities, news, rates, calendars, wallpaper, screensaver, remote buttons and language come back. Favorite pictures are not in the file. The file holds your calendar links, so keep it to yourself. The same file sets up a second TV the same way.
+
+</details>
+
+<details>
+<summary><b>How do I see my Google, Apple or Outlook calendar?</b></summary>
+
+PavlovTV reads the calendar's iCal link, so there is no sign-in and no account on the TV. Get the link on a phone or computer:
+
+- **Google Calendar** (on a computer): Settings → your calendar → **Integrate calendar** → **Secret address in iCal format**.
+- **iPhone / iCloud**: Calendar → Calendars → **(i)** next to the calendar → turn on **Public Calendar** → **Share Link**.
+- **Outlook**: Settings → Calendar → Shared calendars → **Publish a calendar** → the ICS link.
+
+Then open Settings → Calendar → **Add from your phone** on the TV, scan the QR code and paste the link. Events refresh every half hour. Keep the link to yourself: anyone who has it can see the calendar. Removing the calendar in PavlovTV deletes its copy from the TV.
 
 </details>
 
@@ -520,7 +546,7 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Voice search from the home screen
 - [x] Your own remote buttons
 - [x] Settings backup to your phone
-- [ ] Calendar widget
+- [x] Calendar with holidays and your events
 - [ ] Testing on more TVs and boxes
 - [ ] More languages, with your help
 

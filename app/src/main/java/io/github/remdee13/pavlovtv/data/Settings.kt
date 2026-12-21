@@ -109,6 +109,13 @@ data class LauncherSettings(
     val showInputs: Boolean = true,
     /** Ask GitHub for a new version twice a day. Nothing installs without the user. */
     val checkUpdates: Boolean = true,
+    /** The calendar widget on home; when off, today's next event sits next to the date instead. */
+    val showCalendar: Boolean = true,
+    /** Calendars added by their iCal address. */
+    val calendars: List<CalendarFeed> = emptyList(),
+    /** Public holidays of the cities' countries, minus [hiddenHolidayCountries]. */
+    val showHolidays: Boolean = true,
+    val hiddenHolidayCountries: List<String> = emptyList(),
     /** Remote buttons tied to PavlovTV screens (Settings → Remote buttons). */
     val buttons: List<ButtonBinding> = emptyList(),
     // Looks
@@ -154,6 +161,9 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
         .stateIn(scope, SharingStarted.Eagerly, initial)
 
     val current: LauncherSettings get() = flow.value
+
+    /** What is saved this moment; [current] can lag a write by a frame. */
+    suspend fun latest(): LauncherSettings = runCatching { decode(context.dataStore.data.first()[key]) }.getOrDefault(current)
 
     suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
         context.dataStore.edit { prefs ->

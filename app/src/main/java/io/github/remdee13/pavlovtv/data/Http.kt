@@ -12,6 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Cache
+import okhttp3.CacheControl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -44,8 +45,10 @@ class Http(context: Context) {
         })
         .build()
 
-    suspend fun getString(url: String): String = withContext(Dispatchers.IO) {
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+    /** [cache] false: the answer is never written to the disk cache (private calendars). */
+    suspend fun getString(url: String, cache: Boolean = true): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url).apply { if (!cache) cacheControl(CacheControl.Builder().noStore().build()) }.build()
+        client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
             val body = response.body ?: throw IOException("Empty body for $url")
             String(body.limitedBytes(url), body.contentType()?.charset() ?: Charsets.UTF_8).removePrefix("\uFEFF")

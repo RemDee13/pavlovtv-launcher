@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,13 +15,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
@@ -54,6 +60,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.data.LauncherSettings
@@ -77,6 +86,10 @@ import io.github.remdee13.pavlovtv.ui.theme.Type
 import io.github.remdee13.pavlovtv.ui.timeText
 import io.github.remdee13.pavlovtv.ui.updateButtonText
 import io.github.remdee13.pavlovtv.ui.rates.RatesWidget
+import io.github.remdee13.pavlovtv.ui.calendar.CalendarWidget
+import io.github.remdee13.pavlovtv.ui.calendar.CalendarWidgetWidth
+import io.github.remdee13.pavlovtv.ui.calendar.rememberCalendarItems
+import io.github.remdee13.pavlovtv.ui.calendar.rememberTodayLine
 import io.github.remdee13.pavlovtv.ui.rates.RatesWidgetWidth
 import io.github.remdee13.pavlovtv.ui.rates.rememberFavoriteRates
 import io.github.remdee13.pavlovtv.ui.widgets.CitiesWidget
@@ -100,6 +113,7 @@ class HomeActions(
     val openSystemSettings: () -> Unit,
     val openWeather: () -> Unit,
     val openRates: () -> Unit,
+    val openCalendar: () -> Unit,
     val openNews: (Int) -> Unit,
     val launchApp: (AppEntry) -> Unit,
     val appOptions: (AppEntry) -> Unit,
@@ -114,6 +128,23 @@ class HomeActions(
     /** Search apps, inputs, YouTube by voice or text. */
     val search: () -> Unit,
 )
+
+/** Widgets that do not fit side by side scroll sideways, only as far as the focused one needs. */
+@OptIn(ExperimentalFoundationApi::class)
+private object EdgeSpec : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val margin = containerSize * 0.04f
+        return when {
+            offset < margin -> offset - margin
+            offset + size > containerSize - margin -> offset + size - (containerSize - margin)
+            else -> 0f
+        }
+    }
+}
+
+/** Narrower than this, the headline and its picture no longer read well: the row scrolls instead. */
+private val NewsMinWidth = 300.dp
+private val NewsScrollWidth = 340.dp
 
 /** Keeps the focused row about a third from the top, like the stock TV home screens. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -202,7 +233,7 @@ fun HomeScreen(
         initialFocusDone = 1
         // "all_title" sits after these items; they come and go with settings.
         var index = 2
-        if (settings.showWeather || settings.showRates || settings.showNews) index++
+        if (settings.showWeather || settings.showRates || settings.showNews || settings.showCalendar) index++
         if (settings.showRecommendations && recStatus == RecStatus.NO_PERMISSION) index++
         index += recRows.size
         listState.scrollToItem(index)
@@ -221,28 +252,59 @@ fun HomeScreen(
                 val image = wallpaper as? WallpaperModel.Image
                 // Only pictures from the internet can be saved; favorites themselves are files already.
                 val favorite = (image?.data as? String)?.let { it in favoriteUrls }
-                TopBar(settings.use24h, image?.caption.orEmpty(), updateButtonText(update), favorite, actions)
+                val todayLine = rememberTodayLine(vm, enabled = !settings.showCalendar, use24h = settings.use24h)
+                TopBar(settings.use24h, image?.caption.orEmpty(), updateButtonText(update), favorite, todayLine, actions)
             }
 
-            if (settings.showWeather || settings.showRates || settings.showNews) {
+            if (settings.showWeather || settings.showRates || settings.showNews || settings.showCalendar) {
                 item(key = "widgets") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).focusRestorer(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (settings.showWeather) {
-                            val cities = cityList(settings, weather)
-                            CitiesWidget(cities, settings.use24h, weather?.unit ?: TempUnit.CELSIUS, actions.openWeather, Modifier.width(CitiesWidgetWidth))
-                        }
-                        if (settings.showRates) {
-                            val rates = rememberFavoriteRates(vm.rateQuotes, vm::refreshRates, settings.rateIds.take(LauncherSettings.HOME_RATES))
-                            RatesWidget(rates, actions.openRates, Modifier.width(RatesWidgetWidth))
-                        }
-                        if (settings.showNews) {
-                            val index = if (news.isEmpty()) 0 else newsIndex % news.size
-                            NewsWidget(news.getOrNull(index), index, news.size, newsLoading, vm::previewImage, { actions.openNews(index) }, Modifier.weight(1f))
-                        } else {
-                            Spacer(Modifier.weight(1f))
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val gap = 12.dp
+                        val fixed = listOf(
+                            settings.showWeather to CitiesWidgetWidth,
+                            settings.showCalendar to CalendarWidgetWidth,
+                            settings.showRates to RatesWidgetWidth,
+                        ).filter { it.first }.map { it.second }
+                        val used = fixed.fold(0.dp) { sum, w -> sum + w + gap }
+                        // Four widgets do not fit a 720p screen: then the row slides sideways and news keeps a readable width.
+                        val scroll = settings.showNews && maxWidth - ScreenPadding * 2 - used < NewsMinWidth
+                        val scrollState = rememberScrollState()
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides EdgeSpec) {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .then(if (scroll) Modifier.horizontalScroll(scrollState) else Modifier)
+                                    .padding(horizontal = ScreenPadding)
+                                    .focusRestorer(),
+                                horizontalArrangement = Arrangement.spacedBy(gap),
+                            ) {
+                                if (settings.showWeather) {
+                                    val cities = cityList(settings, weather)
+                                    CitiesWidget(cities, settings.use24h, weather?.unit ?: TempUnit.CELSIUS, actions.openWeather, Modifier.width(CitiesWidgetWidth))
+                                }
+                                if (settings.showCalendar) {
+                                    val nowMs by rememberNow(60_000L)
+                                    val now = ZonedDateTime.ofInstant(Instant.ofEpochMilli(nowMs), ZoneId.systemDefault())
+                                    val today = now.toLocalDate()
+                                    val items by rememberCalendarItems(vm, today, today.plusDays(30))
+                                    CalendarWidget(
+                                        items, now, settings.use24h, hasCalendars = settings.calendars.isNotEmpty(),
+                                        onClick = actions.openCalendar, modifier = Modifier.width(CalendarWidgetWidth),
+                                    )
+                                }
+                                if (settings.showRates) {
+                                    val rates = rememberFavoriteRates(vm.rateQuotes, vm::refreshRates, settings.rateIds.take(LauncherSettings.HOME_RATES))
+                                    RatesWidget(rates, actions.openRates, Modifier.width(RatesWidgetWidth))
+                                }
+                                if (settings.showNews) {
+                                    val index = if (news.isEmpty()) 0 else newsIndex % news.size
+                                    NewsWidget(
+                                        news.getOrNull(index), index, news.size, newsLoading, vm::previewImage, { actions.openNews(index) },
+                                        if (scroll) Modifier.width(NewsScrollWidth) else Modifier.weight(1f),
+                                    )
+                                } else {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }
@@ -400,7 +462,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favorite: Boolean?, actions: HomeActions) {
+private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favorite: Boolean?, todayLine: String?, actions: HomeActions) {
     // Hours and minutes only; rememberNow lands on the minute, so the clock still turns on time.
     val now by rememberNow(60_000L)
     val locale = currentLocale()
@@ -411,7 +473,28 @@ private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favori
     ) {
         Column {
             Text(timeText(time, use24h, locale), style = Type.clock)
-            Text(longDate(time, locale), style = Type.date, color = Palette.TextSecondary)
+            // The date opens the calendar; with the calendar widget off, today's next event sits beside it.
+            Surface(
+                onClick = actions.openCalendar,
+                modifier = Modifier.offset(x = (-8).dp),
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color.Transparent,
+                    contentColor = Color.White,
+                    focusedContainerColor = Color.White.copy(alpha = 0.2f),
+                    focusedContentColor = Color.White,
+                    pressedContainerColor = Color.White.copy(alpha = 0.28f),
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+            ) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    Text(longDate(time, locale), style = Type.date, color = Palette.TextSecondary)
+                    if (todayLine != null) {
+                        Text("  ·  ", style = Type.date, color = Palette.TextTertiary)
+                        Text(todayLine, style = Type.date, color = Palette.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 360.dp))
+                    }
+                }
+            }
         }
         // Credit for the current wallpaper photo, kept up here so it never covers content.
         Text(

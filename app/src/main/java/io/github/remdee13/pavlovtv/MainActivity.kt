@@ -79,6 +79,7 @@ import io.github.remdee13.pavlovtv.ui.home.HomeScreen
 import io.github.remdee13.pavlovtv.ui.home.LocalAppVisuals
 import io.github.remdee13.pavlovtv.ui.news.NewsScreen
 import io.github.remdee13.pavlovtv.ui.rates.RatesScreen
+import io.github.remdee13.pavlovtv.ui.calendar.CalendarScreen
 import io.github.remdee13.pavlovtv.ui.rates.rememberFavoriteRates
 import io.github.remdee13.pavlovtv.ui.settings.SettingsActions
 import io.github.remdee13.pavlovtv.ui.settings.SettingsPage
@@ -109,6 +110,7 @@ private sealed interface Layer {
     data class Weather(val index: Int = 0) : Layer
     data class Clocks(val index: Int = 0) : Layer
     data object Rates : Layer
+    data object Calendar : Layer
     data class Settings(val page: SettingsPage) : Layer
     data object SaverPreview : Layer
     data object Search : Layer
@@ -292,6 +294,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                 RemoteAction.WEATHER -> Layer.Weather()
                 RemoteAction.CLOCKS -> Layer.Clocks()
                 RemoteAction.RATES -> Layer.Rates
+                RemoteAction.CALENDAR -> Layer.Calendar
                 RemoteAction.SETTINGS -> Layer.Settings(SettingsPage.APPEARANCE)
             }
             // The same button again closes what it opened, if it is on screen.
@@ -322,6 +325,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             openSystemSettings = { activity.start(Intent(Settings.ACTION_SETTINGS)) },
             openWeather = { layer = Layer.Weather() },
             openRates = { layer = Layer.Rates },
+            openCalendar = { layer = Layer.Calendar },
             openNews = { layer = Layer.News(it, read = true) },
             launchApp = { app ->
                 if (!graph.apps.launch(activity, app)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
@@ -370,6 +374,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                     onOpenWeather = { layer = Layer.Weather(it) },
                 )
                 Layer.Rates -> RatesScreen(vm, onBack = { layer = null }, onOpenSettings = { layer = Layer.Settings(SettingsPage.RATES) })
+                Layer.Calendar -> CalendarScreen(vm, onBack = { layer = null }, onOpenSettings = { layer = Layer.Settings(SettingsPage.CALENDAR) })
                 is Layer.Settings -> SettingsScreen(
                     vm = vm,
                     initialPage = l.page,

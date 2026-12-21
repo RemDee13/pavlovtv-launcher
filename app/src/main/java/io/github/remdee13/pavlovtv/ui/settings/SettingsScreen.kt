@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Dashboard
@@ -132,6 +133,7 @@ enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector) {
     WEATHER(R.string.settings_cities, Icons.Outlined.Public),
     RATES(R.string.settings_rates, Icons.Outlined.CurrencyExchange),
     NEWS(R.string.settings_news, Icons.Outlined.Newspaper),
+    CALENDAR(R.string.settings_calendar, Icons.Outlined.CalendarMonth),
     HOME(R.string.settings_home, Icons.Outlined.Dashboard),
     BUTTONS(R.string.settings_buttons, Icons.Outlined.SettingsRemote),
     APPS(R.string.settings_apps, Icons.Outlined.Apps),
@@ -166,6 +168,8 @@ private sealed interface SettingsDialog {
     data object Storage : SettingsDialog
     data class Capture(val action: RemoteAction) : SettingsDialog
     data object Backup : SettingsDialog
+    data object AddCalendar : SettingsDialog
+    data object PhoneCalendar : SettingsDialog
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -249,6 +253,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
                         SettingsPage.WEATHER -> citiesPage(vm, s) { dialog = it }
                         SettingsPage.RATES -> ratesPage(vm, s, onAdd = { dialog = SettingsDialog.AddRate }, onOptions = { dialog = SettingsDialog.RateOptions(it) })
                         SettingsPage.NEWS -> newsPage(vm, s) { dialog = it }
+                        SettingsPage.CALENDAR -> calendarPage(vm, s, onType = { dialog = SettingsDialog.AddCalendar }, onPhone = { dialog = SettingsDialog.PhoneCalendar })
                         SettingsPage.HOME -> homePage(vm, s, actions)
                         SettingsPage.BUTTONS -> buttonsPage(vm, s, actions) { dialog = SettingsDialog.Capture(it) }
                         SettingsPage.APPS -> appsPage(vm)
@@ -281,6 +286,8 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
         is SettingsDialog.RateOptions -> RateOptionsDialog(vm, s, d.id) { dialog = null }
         SettingsDialog.AddFeed -> AddFeedDialog(vm::addFeed) { dialog = null }
         SettingsDialog.PhoneFeed -> PhoneFeedDialog(vm::addFeed) { dialog = null }
+        SettingsDialog.AddCalendar -> AddCalendarDialog(vm::addCalendar) { dialog = null }
+        SettingsDialog.PhoneCalendar -> PhoneCalendarDialog(vm::addCalendar) { dialog = null }
         SettingsDialog.TopicSearch -> TopicSearchDialog(
             language = vm.language,
             chosen = s.newsSearches,

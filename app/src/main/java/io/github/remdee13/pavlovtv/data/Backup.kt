@@ -82,6 +82,9 @@ object SettingsBackup {
             favoriteRates = s.favoriteRates?.take(LauncherSettings.MAX_RATES),
             newsSearches = s.newsSearches.take(NewsSearch.MAX),
             customFeeds = s.customFeeds.filter { web(it.url) }.take(MAX_FEEDS),
+            calendars = s.calendars.filter { CalendarRepository.normalize(it.url) == it.url }
+                .distinctBy { it.url }.take(CalendarRepository.MAX_CALENDARS).map { it.copy(name = it.name.take(60)) },
+            hiddenHolidayCountries = s.hiddenHolidayCountries.take(MAX_ITEMS),
             wallpaper = s.wallpaper.copy(
                 dim = s.wallpaper.dim.coerceIn(0, 80),
                 gradient = s.wallpaper.gradient.mod(Gradients.presets.size),

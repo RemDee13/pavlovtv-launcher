@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Copies of private calendars stay on the TV; they are fetched again after a restore. -->
+<full-backup-content>
+    <exclude domain="file" path="calendar/" />
+</full-backup-content>

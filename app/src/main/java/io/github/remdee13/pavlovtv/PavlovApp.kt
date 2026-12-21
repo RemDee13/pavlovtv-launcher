@@ -8,6 +8,7 @@ import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import io.github.remdee13.pavlovtv.data.AppRepository
 import io.github.remdee13.pavlovtv.data.ArticleRepository
+import io.github.remdee13.pavlovtv.data.CalendarRepository
 import io.github.remdee13.pavlovtv.data.FeedFinder
 import io.github.remdee13.pavlovtv.data.GeoRepository
 import io.github.remdee13.pavlovtv.data.Http
@@ -64,6 +65,7 @@ class Graph(app: Application) {
     val feedFinder = FeedFinder(http)
     val articles = ArticleRepository(http)
     val localInfo = LocalInfoRepository(http, geo)
+    val calendar = CalendarRepository(app, http, settings)
     val rates = RatesRepository(http, scope)
     val recommendations = RecommendationsRepository(app)
     val photos = PhotoLibrary(app)

@@ -1,6 +1,5 @@
 package io.github.remdee13.pavlovtv.net
 
-import io.github.remdee13.pavlovtv.data.CustomFeed
 import io.github.remdee13.pavlovtv.net.LanServer.Companion.esc
 import io.github.remdee13.pavlovtv.net.LanServer.Companion.js
 import io.github.remdee13.pavlovtv.net.LanServer.Response
@@ -20,20 +19,21 @@ data class FeedPageText(
 )
 
 /**
- * "Add news from your phone": the phone page sends any address the user pastes (a site,
- * a YouTube channel, an RSS link). The TV finds the feed with [add] and answers with its name.
+ * "Add from your phone": the phone page sends any address the user pastes (a site, a YouTube
+ * channel, an RSS link, a calendar). The TV checks it with [add], which answers with the name of
+ * what was added, or null.
  */
 class FeedServer(
     private val text: FeedPageText,
-    private val add: suspend (String) -> CustomFeed?,
+    private val add: suspend (String) -> String?,
 ) {
     private val server = LanServer(MAX_BODY) { request ->
         when {
             request.method == "GET" && request.path == "" -> Response.html(page())
             request.method == "POST" && request.path == "add" -> {
-                val feed = add(request.body.toString(Charsets.UTF_8).trim())
-                val answer = if (feed != null) {
-                    mapOf("ok" to JsonPrimitive(true), "name" to JsonPrimitive(feed.name))
+                val name = add(request.body.toString(Charsets.UTF_8).trim())
+                val answer = if (name != null) {
+                    mapOf("ok" to JsonPrimitive(true), "name" to JsonPrimitive(name))
                 } else {
                     mapOf("ok" to JsonPrimitive(false))
                 }
@@ -59,7 +59,7 @@ class FeedServer(
 <script>
 const f=document.getElementById('f'),u=document.getElementById('u'),s=document.getElementById('s'),l=document.getElementById('l');
 f.onsubmit=async(e)=>{e.preventDefault();const v=u.value.trim();if(!v)return;s.textContent='${js(text.checking)}';
-try{const r=await fetch(location.pathname+'/add',{method:'POST',body:v});const d=await r.json();
+try{const r=await fetch(location.pathname.replace(/\/+$/,'')+'/add',{method:'POST',body:v});const d=await r.json();
 if(d.ok){s.textContent='${js(text.added)}'.replace('{name}',d.name);const li=document.createElement('li');li.textContent=d.name;l.appendChild(li);u.value=''}
 else{s.textContent='${js(text.notFound)}'}}catch(err){s.textContent='${js(text.notFound)}'}};
 </script></body></html>

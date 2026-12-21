@@ -87,29 +87,46 @@ fun AddFeedDialog(add: suspend (String) -> CustomFeed?, onDismiss: () -> Unit) {
 @Composable
 fun PhoneFeedDialog(add: suspend (String) -> CustomFeed?, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    PhoneLinkDialog(
+        title = stringResource(R.string.news_add_from_phone),
+        step3 = stringResource(R.string.news_phone_step3),
+        page = {
+            FeedPageText(
+                title = context.getString(R.string.news_phone_page_title),
+                hint = context.getString(R.string.news_phone_page_hint),
+                placeholder = context.getString(R.string.news_feed_placeholder),
+                add = context.getString(R.string.news_add),
+                checking = context.getString(R.string.news_feed_checking),
+                added = context.getString(R.string.news_feed_added, "{name}"),
+                notFound = context.getString(R.string.news_feed_not_found),
+            )
+        },
+        add = { add(it)?.name },
+        onDismiss = onDismiss,
+    )
+}
+
+/**
+ * A QR code for the phone, which opens a page where a link can be pasted; [add] checks each one
+ * and answers with the name of what it added, or null. Names added so far show under the code.
+ */
+@Composable
+fun PhoneLinkDialog(title: String, step3: String, page: () -> FeedPageText, add: suspend (String) -> String?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var address by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     val added = remember { mutableStateListOf<String>() }
     DisposableEffect(Unit) {
-        val text = FeedPageText(
-            title = context.getString(R.string.news_phone_page_title),
-            hint = context.getString(R.string.news_phone_page_hint),
-            placeholder = context.getString(R.string.news_feed_placeholder),
-            add = context.getString(R.string.news_add),
-            checking = context.getString(R.string.news_feed_checking),
-            added = context.getString(R.string.news_feed_added, "{name}"),
-            notFound = context.getString(R.string.news_feed_not_found),
-        )
-        val server = FeedServer(text) { input ->
-            add(input)?.also { feed -> scope.launch { added += feed.name } }
+        val server = FeedServer(page()) { input ->
+            add(input)?.also { name -> scope.launch { added += name } }
         }
         address = runCatching { server.start(scope) }.getOrNull()
         failed = address == null
         onDispose { server.stop() }
     }
     GlassDialog(onDismiss = onDismiss, modifier = Modifier.width(640.dp)) {
-        Text(stringResource(R.string.news_add_from_phone), style = Type.title)
+        Text(title, style = Type.title)
         val url = address
         if (url == null) {
             Text(stringResource(if (failed) R.string.upload_no_network else R.string.weather_loading), style = Type.body, color = Palette.TextSecondary)
@@ -120,7 +137,7 @@ fun PhoneFeedDialog(add: suspend (String) -> CustomFeed?, onDismiss: () -> Unit)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.upload_step1), style = Type.body)
                     Text(stringResource(R.string.upload_step2), style = Type.body)
-                    Text(stringResource(R.string.news_phone_step3), style = Type.body)
+                    Text(step3, style = Type.body)
                     Spacer(Modifier.height(4.dp))
                     Text(url, style = Type.small, color = Palette.Accent)
                     added.takeLast(3).forEach { name ->
