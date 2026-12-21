@@ -46,7 +46,8 @@ object SettingsBackup {
                 "version" to JsonPrimitive(BuildConfig.VERSION_NAME),
                 "saved" to JsonPrimitive(OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString()),
                 "language" to JsonPrimitive(language),
-                "settings" to json.encodeToJsonElement(settings),
+                // The parental lock stays on this TV: a file must not carry the PIN away or bring one in.
+                "settings" to json.encodeToJsonElement(settings.copy(pinHash = null, lockedApps = emptyList(), lockSettings = false)),
             ),
         ),
     )
@@ -63,6 +64,10 @@ object SettingsBackup {
         val language = root["language"]?.jsonPrimitive?.contentOrNull.orEmpty()
         Restored(sanitize(settings, keepPhoto), language.takeIf { it.isEmpty() || it in AppLocale.nativeNames } ?: "")
     }.getOrNull()
+
+    /** [restored] in place of [current], except the parental lock, which only its PIN changes. */
+    fun applied(current: LauncherSettings, restored: LauncherSettings): LauncherSettings =
+        restored.copy(pinHash = current.pinHash, lockedApps = current.lockedApps, lockSettings = current.lockSettings)
 
     /** Keeps a hand-edited or damaged file within what the screens expect. */
     private fun sanitize(s: LauncherSettings, keepPhoto: (String) -> Boolean): LauncherSettings {

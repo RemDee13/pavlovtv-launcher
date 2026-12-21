@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.6.0:** a calendar on home. Public holidays of your cities' countries and the events from your Google, Apple or Outlook calendar, added from the phone with a QR code, no sign-in. OK opens the whole month; with the widget off, today's next event shows next to the date. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.6.0)
+> **New in 0.7.0:** a sleep timer, a quick settings panel, calendar reminders over any app, today's events on the screensaver, links from your phone that open on the TV, and a parental PIN for chosen apps. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.7.0)
 
 <br>
 
@@ -84,7 +84,7 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
     <td valign="top">
       <img src="./assets/readme/icons/screensaver.svg" width="48" alt="Screensaver icon"><br>
       <b>Screensaver</b><br>
-      A slideshow with slow zoom, the clock, the weather and your rates on a soft dark band.
+      A slideshow with slow zoom, the clock, the weather, your rates and today's events on a soft dark band.
     </td>
     <td valign="top">
       <img src="./assets/readme/icons/move.svg" width="48" alt="Move mode icon"><br>
@@ -167,8 +167,31 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
       Today's date, the holidays of your cities' countries and the next events from your Google, Apple or Outlook calendar. OK opens the month.
     </td>
     <td valign="top">
+      <img src="./assets/readme/icons/reminder.svg" width="48" alt="Reminder icon"><br>
+      <b>Reminders over any app</b><br>
+      A card on top of YouTube or anything else a few minutes before an event starts. Off until you turn it on.
     </td>
     <td valign="top">
+      <img src="./assets/readme/icons/sleep.svg" width="48" alt="Sleep timer icon"><br>
+      <b>Sleep timer</b><br>
+      15 minutes to 2 hours. A warning a minute before, any button cancels, then the TV goes to sleep like with the power button.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/quick.svg" width="48" alt="Quick settings icon"><br>
+      <b>Quick settings</b><br>
+      The sleep timer and one press to Wi-Fi, remotes and Bluetooth, picture and sound, or the inputs.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/send.svg" width="48" alt="Send from phone icon"><br>
+      <b>Send from your phone</b><br>
+      Scan a QR code, paste a YouTube link or any page, and it opens on the TV. Words go to search, no typing with the remote.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/lock.svg" width="48" alt="Parental lock icon"><br>
+      <b>Parental PIN</b><br>
+      Chosen apps, and if you want the settings too, open only with a four-digit PIN.
     </td>
   </tr>
 </table>
@@ -313,6 +336,7 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | **Hold OK** on a tile | Menu: add to favorites, move, hide, app info, uninstall |
 | **← →** in Move mode | Slides the tile along the row, as far as you want |
 | **OK** or **Back** in Move mode | Drops the tile in its new place |
+| **⏻ switches** in the top bar | Quick settings: the sleep timer, Wi-Fi, remotes and Bluetooth, picture and sound, links from your phone. With a timer running, it shows the minutes left |
 | **🔍** in the top bar | Voice search: say an app, an input or what to watch |
 | **⚙** in the top bar | PavlovTV settings |
 | **♥** in the top bar | Saves the wallpaper to Favorites, or takes it out |
@@ -320,7 +344,8 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | **OK** on an input at the bottom | Switches the TV to that HDMI port, AV or the tuner |
 | **OK** on a city in weather or time | Flips between that city's weather and its sun and time |
 | **OK** on the date or the calendar widget | Opens the month: move over the days to see what is on, **Channel ▲▼** for another month |
-| A button you set in Settings → **Remote buttons** | Opens all apps, voice search, news, weather, time, rates, the calendar, inputs or settings; press it again to close |
+| A button you set in Settings → **Remote buttons** | Opens all apps, voice search, news, weather, time, rates, the calendar, inputs, quick settings or settings; press it again to close. The **sleep timer** button steps through 15, 30, 60, 90, 120 minutes and off |
+| Any button in the last minute of the sleep timer | Cancels it: the TV stays on |
 | **Back** in any screen | Returns to the exact tile you came from |
 
 <br>
@@ -341,13 +366,15 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Approximate city by IP | [GeoJS](https://www.geojs.io) | “Detect automatically” is on |
 | Wallpapers | Bing, Lorem Picsum, Wikimedia Commons, Art Institute of Chicago, NASA | You chose that source |
 | Headlines | Only the feeds and sites you chose, plus Bing News for topics you search | News widget is on |
-| Photos, links and settings backups from your phone | A small web page served by the TV itself, on your Wi-Fi only | While that screen is open |
+| Photos, links and settings backups from your phone | A small web page served by the TV itself, on your Wi-Fi only, behind a random address in the QR code | While that screen is open (links to open on the TV: up to 15 minutes after the last one) |
 | New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
 | Voice search | The TV's own speech recognizer (Google on most TVs); PavlovTV only gets the text back | You press 🔍 or your search button |
 
 Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it. PavlovTV has no microphone permission: the TV's own voice input listens.
 
-**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen.
+**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar reminders and the sleep timer's warning over other apps, and at the end of the timer asks Android to put the TV to sleep, as a short press of the power button does.
+
+**The parental PIN** is stored only as a salted hash on the TV and never goes into a settings backup.
 
 <br>
 
@@ -508,9 +535,37 @@ Press **🔍** at the top of the home screen (or a remote button you set for it)
 <details>
 <summary><b>Can I open PavlovTV screens with buttons on my remote?</b></summary>
 
-Yes. Settings → **Remote buttons**: pick an action (all apps, voice search, all news, weather, time and sun, rates, inputs, settings), press OK, then press the button on the remote. Arrows, OK, Back, Home, power and volume are kept for moving around. Press the button again to close what it opened; hold OK on a row to clear it.
+Yes. Settings → **Remote buttons**: pick an action (all apps, voice search, all news, weather, time and sun, rates, the calendar, inputs, quick settings, sleep timer, settings), press OK, then press the button on the remote. Arrows, OK, Back, Home, power and volume are kept for moving around. Press the button again to close what it opened; hold OK on a row to clear it.
 
 Ordinary buttons work while PavlovTV is on screen. Special ones (the all-apps button, Media, picture mode, AD and the like) are usually taken by the TV before any app sees them, so first turn on **Buttons in any app** at the top of the same page: it opens the TV's Accessibility settings, where you switch on **PavlovTV buttons**. Then PavlovTV can assign those buttons too, and all your buttons work over YouTube or any other app.
+</details>
+
+<details>
+<summary><b>How do I set a sleep timer?</b></summary>
+
+Press the switches icon at the top of home (or a remote button you set for **Quick settings** or **Sleep timer**) and pick 15, 30, 60, 90 or 120 minutes. A minute before the end a warning shows over whatever is playing; any button cancels it. Then the TV goes to sleep the same way a short press of the power button does. Turning the TV off yourself clears the timer.
+
+The timer needs **PavlovTV buttons** turned on in the TV's Accessibility settings (Settings → Remote buttons → **Buttons in any app**): an app cannot put a TV to sleep any other way. It needs Android 9 or newer.
+</details>
+
+<details>
+<summary><b>Can PavlovTV remind me of an event while I watch something?</b></summary>
+
+Yes. Settings → Calendar → **Remind me before events**, then choose 5, 10, 15, 30 or 60 minutes. A small card appears in the top corner over any app and goes away by itself; it never takes the remote from the app. It is off by default and, like the sleep timer, needs **PavlovTV buttons** turned on in Accessibility. Only events with a start time remind; all-day events and holidays don't.
+</details>
+
+<details>
+<summary><b>How do I open a YouTube link from my phone on the TV?</b></summary>
+
+Quick settings → **Send from phone**, scan the QR code, paste the link and tap **Open on the TV**. YouTube links (including youtu.be and Shorts) open in the YouTube app, other pages in the TV's browser. Plain words, without a link, open PavlovTV's search with those words. The page keeps working while the video plays, so you can send the next one; it stops 15 minutes after the last link. Only web links open this way, never files or other apps.
+</details>
+
+<details>
+<summary><b>How does the parental PIN work? I forgot it.</b></summary>
+
+Settings → **Parental lock** → **Set a PIN**. Then choose the apps that need it; hold OK on an app tile and pick **Lock with PIN** works too. Turn on **Ask for the PIN in settings** so nobody can simply switch the lock off. After five wrong tries the TV makes you wait, longer each time.
+
+The lock covers PavlovTV only: Google Assistant, the TV's own app list or a link from another app can still open a locked app. Forgot the PIN? Android settings → Apps → PavlovTV → **Clear data** resets PavlovTV, PIN included (make a settings backup first; the backup never contains the PIN).
 </details>
 
 <details>
@@ -547,6 +602,10 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Your own remote buttons
 - [x] Settings backup to your phone
 - [x] Calendar with holidays and your events
+- [x] Sleep timer and quick settings
+- [x] Calendar reminders over any app and on the screensaver
+- [x] Links from your phone open on the TV
+- [x] Parental PIN for apps and settings
 - [ ] Testing on more TVs and boxes
 - [ ] More languages, with your help
 

@@ -1,27 +1,121 @@
 package io.github.remdee13.pavlovtv.buttons
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Event
 import io.github.remdee13.pavlovtv.MainActivity
+import io.github.remdee13.pavlovtv.R
+import io.github.remdee13.pavlovtv.data.AppLocale
+import io.github.remdee13.pavlovtv.data.Reminders
 import io.github.remdee13.pavlovtv.graph
+import io.github.remdee13.pavlovtv.ui.theme.Palette
+import io.github.remdee13.pavlovtv.ui.timeText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * Lets the remote buttons the user tied to PavlovTV screens work over any app. Android hands it
  * every key press before the app in front sees it; it keeps only the assigned ones and passes
  * everything else on untouched. It reads no screen content and sends nothing anywhere.
+ *
+ * While it is on, it also draws the two things that must reach the user over other apps: calendar
+ * reminders (if turned on in Settings) and the sleep timer's last-minute warning; and, at the end
+ * of the timer, puts the TV to sleep the way a short press of the power button does.
  * Runs on the app's main thread, like [MainActivity], so it can use [ButtonHub] directly.
  */
 class ButtonService : AccessibilityService() {
+    private var scope: CoroutineScope? = null
+    private var card: OverlayCard? = null
+    private var showing = Showing.NONE
+    private var hideJob: Job? = null
+    /** The key that cancelled the sleep timer: its release and repeats are ours too. */
+    private var swallow: Int? = null
+    private val reminders = Reminders()
+    /** The reminder on screen, to bring back after a short message covered it, and until when it stays. */
+    private var reminderCard: Triple<String, String, String?>? = null
+    private var reminderUntil = 0L
+    private var refreshJob: Job? = null
+
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // Turned off by hand: the timer has done its job. Left running, it could come due during
+            // the standby and turn the TV off right after the next time it is switched on.
+            graph.sleepTimer.cancel()
+            // Whoever entered the PIN for the settings has gone too.
+            graph.pinGate.lock()
+            hide()
+        }
+    }
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        val scope = MainScope().also { scope = it }
+        card = OverlayCard(this)
+        runCatching { registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF)) }
+        scope.launch { watchSleepTimer() }
+        scope.launch { watchReminders() }
+    }
+
+    override fun onDestroy() {
+        scope?.cancel()
+        scope = null
+        runCatching { unregisterReceiver(screenOff) }
+        card?.destroy()
+        card = null
+        super.onDestroy()
+    }
+
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val graph = applicationContext.graph
+        swallow?.let { code ->
+            if (event.keyCode == code) {
+                if (event.action == KeyEvent.ACTION_UP) swallow = null
+                return true
+            }
+        }
+        // The last minute of the sleep timer: any button means "still watching".
+        // A fresh press only: a key already held down when the warning came belongs to the app below.
+        if (showing == Showing.SLEEP_WARNING && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
+            graph.sleepTimer.cancel()
+            swallow = event.keyCode
+            flash(getString(R.string.sleep_title), getString(R.string.sleep_cancelled))
+            return true
+        }
         val hub = graph.buttons
         // Settings is waiting for a key to assign: take it here, before the TV's own shortcuts can.
         hub.captureKey(event)?.let { return it }
         val action = RemoteButtons.find(graph.settings.current.buttons, event) ?: return false
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             when {
+                // Over any app, PavlovTV's own screen included: one button walks through the times.
+                action == RemoteAction.SLEEP_TIMER -> stepSleepTimer()
                 // PavlovTV is in front: no need to start it again (that would pause and refresh it).
                 hub.resumed -> hub.perform(action)
                 // The TV's own input list, over whatever is playing: cancelling it goes back there.
@@ -37,7 +131,141 @@ class ButtonService : AccessibilityService() {
         return true
     }
 
+    private fun stepSleepTimer() {
+        if (!SleepTimer.supported) {
+            flash(getString(R.string.sleep_title), getString(R.string.sleep_unsupported))
+            return
+        }
+        val minutes = graph.sleepTimer.next()
+        flash(getString(R.string.sleep_title), if (minutes != null) getString(R.string.sleep_in, minutes) else getString(R.string.sleep_off))
+    }
+
+    /** Puts the TV to sleep at the end; a minute before, says so over whatever is on screen. */
+    private suspend fun watchSleepTimer() {
+        graph.sleepTimer.endsAt.collectLatest { end ->
+            if (showing == Showing.SLEEP_WARNING) hide()
+            if (end == null) return@collectLatest
+            while (true) {
+                val left = end - SystemClock.elapsedRealtime()
+                if (left <= 0) break
+                if (left <= SleepTimer.WARNING_MS && showing != Showing.SLEEP_WARNING) {
+                    show(Showing.SLEEP_WARNING, getString(R.string.sleep_title), getString(R.string.sleep_warning), getString(R.string.sleep_warning_hint), Palette.Warm)
+                }
+                delay(left.coerceAtMost(TICK_MS))
+            }
+            hide()
+            if (getSystemService(PowerManager::class.java)?.isInteractive != false && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+            }
+            // Last: clearing the timer ends this very block.
+            graph.sleepTimer.cancel()
+        }
+    }
+
+    /** Every half minute while the screen is on, when reminders are turned on. */
+    private suspend fun watchReminders() {
+        graph.settings.flow.map { it.calendarReminders }.distinctUntilChanged().collectLatest { on ->
+            if (!on) return@collectLatest
+            coroutineScope {
+                var refreshedAt = 0L
+                while (true) {
+                    if (getSystemService(PowerManager::class.java)?.isInteractive != false) {
+                        // PavlovTV may stay in the background for hours: keep the calendars current from here.
+                        // On its own, so a slow download never holds up a reminder that is due.
+                        if (refreshJob?.isActive != true && (refreshedAt == 0L || SystemClock.elapsedRealtime() - refreshedAt > REFRESH_MS)) {
+                            refreshedAt = SystemClock.elapsedRealtime()
+                            refreshJob = launch { quietly { graph.calendar.refresh(AppLocale.effectiveLanguage(this@ButtonService)) } }
+                        }
+                        // The sleep timer's warning keeps the corner; reminders wait for it to go.
+                        if (showing != Showing.SLEEP_WARNING) quietly { remind() }
+                    }
+                    delay(CHECK_MS)
+                }
+            }
+        }
+    }
+
+    private suspend fun remind() {
+        val settings = graph.settings.current
+        val zone = ZoneId.systemDefault()
+        val now = ZonedDateTime.now(zone)
+        val items = withContext(Dispatchers.Default) { graph.calendar.items(now.toLocalDate(), now.toLocalDate().plusDays(1), settings, zone) }
+        val due = reminders.due(items, now, settings.reminderMinutes)
+        val first = due.firstOrNull() ?: return
+        val minutes = ((first.start.toEpochSecond() - now.toEpochSecond() + 59) / 60).coerceAtLeast(1)
+        val locale = resources.configuration.locales[0]
+        val title = getString(R.string.reminder_in, minutes.toInt(), timeText(first.start, settings.use24h, locale))
+        val text = due.joinToString(" · ") { it.title.ifEmpty { "—" } }
+        val hint = first.location.takeIf { due.size == 1 && it.isNotBlank() }
+        show(Showing.REMINDER, title, text, hint, Palette.Accent, hideAfter = REMINDER_MS)
+        if (showing == Showing.REMINDER) {
+            reminders.markShown(due)
+            reminderCard = Triple(title, text, hint)
+            reminderUntil = SystemClock.elapsedRealtime() + REMINDER_MS
+        }
+    }
+
+    /** A short message; a reminder it covers comes back afterwards for the rest of its time. */
+    private fun flash(title: String, text: String) {
+        show(Showing.INFO, title, text, null, Palette.Accent, hideAfter = INFO_MS) {
+            val card = reminderCard
+            val left = reminderUntil - SystemClock.elapsedRealtime()
+            if (card != null && left > 1_000) show(Showing.REMINDER, card.first, card.second, card.third, Palette.Accent, hideAfter = left) else hide()
+        }
+    }
+
+    private fun show(
+        kind: Showing,
+        title: String,
+        text: String,
+        hint: String?,
+        accent: androidx.compose.ui.graphics.Color,
+        hideAfter: Long? = null,
+        afterwards: () -> Unit = ::hide,
+    ) {
+        val card = card ?: return
+        hideJob?.cancel()
+        val icon = if (kind == Showing.REMINDER) Icons.Outlined.Event else Icons.Outlined.Bedtime
+        card.show { OverlayMessage(icon, title, text, accent, hint) }
+        showing = if (card.showing) kind else Showing.NONE
+        if (hideAfter != null && showing != Showing.NONE) {
+            hideJob = scope?.launch {
+                delay(hideAfter)
+                afterwards()
+            }
+        }
+    }
+
+    private fun hide() {
+        hideJob?.cancel()
+        hideJob = null
+        card?.hide()
+        if (showing == Showing.REMINDER) reminderCard = null
+        showing = Showing.NONE
+    }
+
+    /** A failure here must never take the service (and the remote buttons) down. */
+    private suspend fun quietly(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
+
+    private enum class Showing { NONE, INFO, REMINDER, SLEEP_WARNING }
+
+    private companion object {
+        val POWER_KEYS = setOf(KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER, KeyEvent.KEYCODE_SLEEP, KeyEvent.KEYCODE_WAKEUP)
+        const val TICK_MS = 5_000L
+        const val CHECK_MS = 30_000L
+        const val REFRESH_MS = 15 * 60_000L
+        const val REMINDER_MS = 20_000L
+        const val INFO_MS = 3_000L
+    }
 }

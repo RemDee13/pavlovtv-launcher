@@ -12,7 +12,7 @@ import java.util.Locale
 
 /** What a remote button can open. */
 @Serializable
-enum class RemoteAction { ALL_APPS, SEARCH, NEWS, WEATHER, CLOCKS, RATES, CALENDAR, INPUTS, SETTINGS }
+enum class RemoteAction { ALL_APPS, SEARCH, NEWS, WEATHER, CLOCKS, RATES, CALENDAR, INPUTS, QUICK, SLEEP_TIMER, SETTINGS }
 
 /**
  * A remote button tied to an action. [keyCode] is Android's; vendor keys Android has no name for

@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +62,11 @@ import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.search.SearchTargets
 import io.github.remdee13.pavlovtv.ui.search.SearchActions
 import io.github.remdee13.pavlovtv.ui.search.SearchScreen
+import io.github.remdee13.pavlovtv.ui.quick.QuickActions
+import io.github.remdee13.pavlovtv.ui.quick.QuickPanel
+import io.github.remdee13.pavlovtv.ui.settings.SendFromPhoneDialog
+import io.github.remdee13.pavlovtv.data.PhoneLinks
+import io.github.remdee13.pavlovtv.ui.lock.PinDialog
 import io.github.remdee13.pavlovtv.data.AppLocale
 import io.github.remdee13.pavlovtv.data.LauncherSettings
 import io.github.remdee13.pavlovtv.data.rateIds
@@ -99,6 +105,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -114,6 +122,10 @@ private sealed interface Layer {
     data class Settings(val page: SettingsPage) : Layer
     data object SaverPreview : Layer
     data object Search : Layer
+    /** Sleep timer and shortcuts to the TV's own settings. */
+    data object Quick : Layer
+    /** A link or words typed on the phone open on the TV. */
+    data object Send : Layer
 }
 
 class MainActivity : ComponentActivity() {
@@ -197,6 +209,9 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
     var allAppsRequest by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var spoken by remember { mutableIntStateOf(0) }
+    // Parental lock: what waits for the PIN, and a tick that moves when it was entered.
+    var pinRequest by remember { mutableStateOf<PinRequest?>(null) }
+    var unlockTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(wallpaper) { backdrop.image = BackdropRenderer.render(activity, wallpaper) }
     backdrop.dim = settings.wallpaper.dim / 100f
@@ -206,10 +221,15 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             layer = null
             appOptions = null
             moving = null
+            pinRequest = null
             listState.animateScrollToItem(0)
         }
     }
     // Give focus back to whatever was focused before an overlay opened.
+    // Out of the settings and app options: the next visit asks for the PIN again.
+    LaunchedEffect(layer is Layer.Settings || appOptions != null) {
+        if (layer !is Layer.Settings && appOptions == null) graph.pinGate.lock()
+    }
     LaunchedEffect(layer, appOptions) {
         if (layer == null && appOptions == null) {
             delay(60)
@@ -295,6 +315,8 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                 RemoteAction.CLOCKS -> Layer.Clocks()
                 RemoteAction.RATES -> Layer.Rates
                 RemoteAction.CALENDAR -> Layer.Calendar
+                // Here only while the buttons service is off: the panel explains how to turn it on.
+                RemoteAction.QUICK, RemoteAction.SLEEP_TIMER -> Layer.Quick
                 RemoteAction.SETTINGS -> Layer.Settings(SettingsPage.APPEARANCE)
             }
             // The same button again closes what it opened, if it is on screen.
@@ -328,10 +350,23 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             openCalendar = { layer = Layer.Calendar },
             openNews = { layer = Layer.News(it, read = true) },
             launchApp = { app ->
-                if (!graph.apps.launch(activity, app)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+                val launch = {
+                    if (!graph.apps.launch(activity, app)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+                }
+                if (needsPin(graph.settings.current, app.packageName)) pinRequest = PinRequest(app.label, launch) else launch()
             },
-            appOptions = { appOptions = it },
-            openProgram = { graph.recommendations.open(activity, it) },
+            // A locked app's options (app info can open it, uninstall removes it) need the PIN too.
+            appOptions = { app ->
+                if (needsPin(graph.settings.current, app.packageName) && !graph.pinGate.unlocked) {
+                    pinRequest = PinRequest(app.label) { appOptions = app }
+                } else {
+                    appOptions = app
+                }
+            },
+            openProgram = { program ->
+                val open: () -> Unit = { graph.recommendations.open(activity, program) }
+                if (needsPin(graph.settings.current, program.packageName)) pinRequest = PinRequest(program.title, open) else open()
+            },
             requestRecPermission = { runCatching { recPermission.launch(RecommendationsRepository.PERMISSION) } },
             openInput = { source ->
                 if (!graph.inputs.open(activity, source)) Toast.makeText(activity, R.string.input_open_failed, Toast.LENGTH_SHORT).show()
@@ -342,7 +377,66 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             update = runUpdate,
             toggleFavorite = { vm.toggleFavoriteWallpaper { favoriteToast(activity, it) } },
             search = openSearch,
+            openQuick = { layer = Layer.Quick },
         )
+    }
+    val openAccessibility: () -> Unit = remember {
+        {
+            // Android TV hides the standard screen behind a stub; its own one comes first.
+            if (!activity.start(Intent(ACCESSIBILITY_TV), Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
+                Toast.makeText(activity, R.string.buttons_accessibility_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    /** The TV's own settings screen for [action], or its main settings if this TV has no such screen. */
+    fun openTvSettings(vararg actions: String) {
+        val intents = actions.map { Intent(it) } + Intent(Settings.ACTION_SETTINGS)
+        if (intents.none { runCatching { activity.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }) {
+            Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+    /** Brings PavlovTV back to the front from behind the app a link went to. */
+    fun bringToFront() {
+        if (!graph.buttons.resumed) {
+            runCatching { activity.startActivity(Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+    /** From the phone page: a link opens in its app, plain words in PavlovTV's search. The name shown on the phone, or null. */
+    val openFromPhone: suspend (String) -> String? = remember {
+        { input -> withContext(Dispatchers.Main) {
+            val link = PhoneLinks.parse(input)
+            if (link != null) {
+                val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
+                if (lockedFor(activity, graph.settings.current, view)) {
+                    // A locked app could take the link: the PIN first, on the TV.
+                    pinRequest = PinRequest(PhoneLinks.host(link)) {
+                        if (!activity.start(view)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+                    }
+                    bringToFront()
+                    activity.getString(R.string.send_needs_pin, PhoneLinks.host(link))
+                } else if (activity.start(view)) {
+                    PhoneLinks.host(link)
+                } else {
+                    null
+                }
+            } else {
+                val words = input.trim().take(200)
+                if (words.isEmpty()) {
+                    null
+                } else {
+                    // After the answer has gone back to the phone: closing this page stops its server.
+                    scope.launch {
+                        delay(400)
+                        appOptions = null
+                        moving = null
+                        searchQuery = words
+                        layer = Layer.Search
+                        bringToFront()
+                    }
+                    words
+                }
+            }
+        } }
     }
 
     CompositionLocalProvider(LocalBackdrop provides backdrop, LocalUiStyle provides settings.uiStyle) {
@@ -375,7 +469,9 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                 )
                 Layer.Rates -> RatesScreen(vm, onBack = { layer = null }, onOpenSettings = { layer = Layer.Settings(SettingsPage.RATES) })
                 Layer.Calendar -> CalendarScreen(vm, onBack = { layer = null }, onOpenSettings = { layer = Layer.Settings(SettingsPage.CALENDAR) })
-                is Layer.Settings -> SettingsScreen(
+                is Layer.Settings -> if (settingsLocked(settings, graph, unlockTick)) {
+                    PinDialog(settings.pinHash, stringResource(R.string.lock_for_settings), onSuccess = { unlockTick++ }, onDismiss = { layer = null }, unlocks = true)
+                } else SettingsScreen(
                     vm = vm,
                     initialPage = l.page,
                     onBack = { layer = null },
@@ -395,14 +491,24 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                             activity.intent.putExtra(EXTRA_REOPEN_SETTINGS, page.name)
                             activity.recreate()
                         },
-                        openAccessibility = {
-                            // Android TV hides the standard screen behind a stub; its own one comes first.
-                            if (!activity.start(Intent(ACCESSIBILITY_TV), Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
-                                Toast.makeText(activity, R.string.buttons_accessibility_failed, Toast.LENGTH_SHORT).show()
-                            }
-                        },
+                        openAccessibility = openAccessibility,
                     ),
                 )
+                Layer.Quick -> QuickPanel(
+                    use24h = settings.use24h,
+                    onBack = { layer = null },
+                    actions = QuickActions(
+                        openNetwork = { openTvSettings(Settings.ACTION_WIFI_SETTINGS) },
+                        openAccessories = { openTvSettings(ACCESSORIES_TV, Settings.ACTION_BLUETOOTH_SETTINGS) },
+                        openPicture = { openTvSettings(PICTURE_TV, Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SOUND_SETTINGS) },
+                        openInputs = homeActions.openInputPicker,
+                        openSystemSettings = homeActions.openSystemSettings,
+                        openLauncherSettings = { layer = Layer.Settings(SettingsPage.APPEARANCE) },
+                        sendFromPhone = { layer = Layer.Send },
+                        openAccessibility = openAccessibility,
+                    ),
+                )
+                Layer.Send -> SendFromPhoneDialog(open = openFromPhone, onDismiss = { layer = null })
                 Layer.SaverPreview -> SaverPreview(vm, onBack = { layer = Layer.Settings(SettingsPage.SCREENSAVER) })
                 Layer.Search -> SearchScreen(
                     vm = vm,
@@ -416,13 +522,20 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                         appOptions = homeActions.appOptions,
                         openInput = homeActions.openInput,
                         open = { intent ->
-                            if (!activity.start(intent)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+                            val open: () -> Unit = {
+                                if (!activity.start(intent)) Toast.makeText(activity, R.string.app_launch_failed, Toast.LENGTH_SHORT).show()
+                            }
+                            // "In YouTube" goes straight to the app: locked, it asks for the PIN like its tile.
+                            if (lockedFor(activity, graph.settings.current, intent)) pinRequest = PinRequest(null, open) else open()
                         },
                     ),
                 )
             }
 
             appOptions?.let { app ->
+              if (settingsLocked(settings, graph, unlockTick)) {
+                PinDialog(settings.pinHash, stringResource(R.string.lock_for_settings), onSuccess = { unlockTick++ }, onDismiss = { appOptions = null }, unlocks = true)
+              } else {
                 val favorites by vm.favorites.collectAsState()
                 val index = favorites.indexOfFirst { it.key == app.key }
                 AppOptionsDialog(
@@ -441,7 +554,31 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                         hide = { vm.hide(app) },
                         info = { graph.apps.openAppInfo(activity, app) },
                         uninstall = { graph.apps.uninstall(activity, app) },
+                        toggleLock = if (settings.pinHash == null) null else {
+                            {
+                                val key = app.key
+                                if (key in settings.lockedApps) {
+                                    val unlock = { vm.update { it.copy(lockedApps = it.lockedApps - key) } }
+                                    if (graph.pinGate.unlocked) unlock() else pinRequest = PinRequest(app.label, unlock)
+                                } else {
+                                    vm.update { it.copy(lockedApps = (it.lockedApps + key).distinct()) }
+                                }
+                            }
+                        },
                     ),
+                    locked = app.key in settings.lockedApps,
+                )
+              }
+            }
+            pinRequest?.let { request ->
+                PinDialog(
+                    settings.pinHash,
+                    request.subtitle,
+                    onSuccess = {
+                        pinRequest = null
+                        request.onSuccess()
+                    },
+                    onDismiss = { pinRequest = null },
                 )
             }
         }
@@ -485,13 +622,43 @@ private fun SaverPreview(vm: LauncherViewModel, onBack: () -> Unit) {
                 .focusable()
                 .onKeyEvent { if (it.type == KeyEventType.KeyDown) { onBack(); true } else false },
         ) {
-            if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates)
+            val agenda = io.github.remdee13.pavlovtv.saver.rememberSaverAgenda(context.graph, settings)
+            if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates, agenda)
         }
     }
 }
 
+/** Something the parental PIN guards, waiting for it: [subtitle] says what it opens. */
+private class PinRequest(val subtitle: String?, val onSuccess: () -> Unit)
+
+/** Some app the parent locked could answer [intent]: the one it names, or any that handles it. */
+private fun lockedFor(context: Context, settings: LauncherSettings, intent: Intent): Boolean {
+    if (settings.pinHash == null || settings.lockedApps.isEmpty()) return false
+    val named = setOfNotNull(intent.`package`, intent.component?.packageName)
+    val handlers = named.ifEmpty {
+        runCatching {
+            context.packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }.toSet()
+        }.getOrDefault(emptySet())
+    }
+    return handlers.any { it in settings.lockedApps }
+}
+
+/** Apps the parent locked open only with the PIN, every time. */
+private fun needsPin(settings: LauncherSettings, packageName: String) = settings.pinHash != null && packageName in settings.lockedApps
+
+/** Settings and app options ask for the PIN, unless it was entered a few minutes ago. */
+@Composable
+private fun settingsLocked(settings: LauncherSettings, graph: Graph, tick: Int): Boolean {
+    if (settings.pinHash == null || !settings.lockSettings) return false
+    return !remember(tick) { graph.pinGate.unlocked }
+}
+
 private const val EXTRA_REOPEN_SETTINGS = "io.github.remdee13.pavlovtv.REOPEN_SETTINGS"
 private const val ACCESSIBILITY_TV = "android.settings.ACCESSIBILITY_TV_OEM_LINK"
+/** Android TV's "Remotes & accessories" (pairing Bluetooth devices). */
+private const val ACCESSORIES_TV = "com.google.android.intent.action.CONNECT_INPUT"
+/** Picture and sound of MediaTek TVs (Hisense, Toshiba, TCL and others). */
+private const val PICTURE_TV = "android.settings.PQAQ.SETTINGS"
 
 /** How often an open home screen or screensaver checks for old weather and news. */
 /** [result]: true saved, false removed, null failed to download. */

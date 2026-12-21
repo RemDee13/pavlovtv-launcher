@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,6 +67,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.remdee13.pavlovtv.R
+import io.github.remdee13.pavlovtv.graph
 import io.github.remdee13.pavlovtv.data.LauncherSettings
 import io.github.remdee13.pavlovtv.data.TempUnit
 import io.github.remdee13.pavlovtv.data.rateIds
@@ -127,6 +130,8 @@ class HomeActions(
     val toggleFavorite: () -> Unit,
     /** Search apps, inputs, YouTube by voice or text. */
     val search: () -> Unit,
+    /** Sleep timer and the TV's own settings. */
+    val openQuick: () -> Unit,
 )
 
 /** Widgets that do not fit side by side scroll sideways, only as far as the focused one needs. */
@@ -518,6 +523,16 @@ private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favori
             )
             Spacer(Modifier.width(14.dp))
         }
+        // The sleep timer, when it runs, shows how long is left.
+        val timer = LocalContext.current.graph.sleepTimer
+        val endsAt by timer.endsAt.collectAsState()
+        val left = endsAt?.let { timer.minutesLeft() }
+        if (left != null) {
+            GlassButton(stringResource(R.string.sleep_short, left), actions.openQuick, icon = Icons.Outlined.Bedtime, accent = true)
+        } else {
+            GlassIconButton(Icons.Outlined.ToggleOn, stringResource(R.string.quick_title), actions.openQuick)
+        }
+        Spacer(Modifier.width(14.dp))
         GlassIconButton(Icons.Outlined.Search, stringResource(R.string.search_title), actions.search)
         Spacer(Modifier.width(14.dp))
         GlassIconButton(Icons.Outlined.Tune, stringResource(R.string.action_launcher_settings), actions.openLauncherSettings)

@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,19 +114,37 @@ fun PhoneFeedDialog(add: suspend (String) -> CustomFeed?, onDismiss: () -> Unit)
  * and answers with the name of what it added, or null. Names added so far show under the code.
  */
 @Composable
-fun PhoneLinkDialog(title: String, step3: String, page: () -> FeedPageText, add: suspend (String) -> String?, onDismiss: () -> Unit) {
+fun PhoneLinkDialog(
+    title: String,
+    step3: String,
+    page: () -> FeedPageText,
+    add: suspend (String) -> String?,
+    onDismiss: () -> Unit,
+    @StringRes doneText: Int = R.string.news_feed_added,
+    idleMs: Long? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var address by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     val added = remember { mutableStateListOf<String>() }
-    DisposableEffect(Unit) {
-        val server = FeedServer(page()) { input ->
+    val server = remember {
+        FeedServer(page()) { input ->
             add(input)?.also { name -> scope.launch { added += name } }
         }
+    }
+    DisposableEffect(Unit) {
         address = runCatching { server.start(scope) }.getOrNull()
         failed = address == null
         onDispose { server.stop() }
+    }
+    if (idleMs != null) {
+        // Left open behind the app a link went to: stop listening after a while with nothing sent.
+        LaunchedEffect(added.size) {
+            delay(idleMs)
+            server.stop()
+            onDismiss()
+        }
     }
     GlassDialog(onDismiss = onDismiss, modifier = Modifier.width(640.dp)) {
         Text(title, style = Type.title)
@@ -141,7 +162,7 @@ fun PhoneLinkDialog(title: String, step3: String, page: () -> FeedPageText, add:
                     Spacer(Modifier.height(4.dp))
                     Text(url, style = Type.small, color = Palette.Accent)
                     added.takeLast(3).forEach { name ->
-                        Text(context.getString(R.string.news_feed_added, name), style = Type.small, color = Palette.Warm, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(context.getString(doneText, name), style = Type.small, color = Palette.Warm, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -214,4 +235,32 @@ private fun groupTitle(group: TopicGroup): Int = when (group) {
     TopicGroup.HEALTH -> R.string.topic_group_health
     TopicGroup.LIFE -> R.string.topic_group_life
     TopicGroup.WORLD -> R.string.topic_group_world
+}
+
+/**
+ * "Send from your phone": a YouTube link or any web page opens in its app on the TV, plain words
+ * go to PavlovTV's search. The page keeps working while the video plays, for a few more links.
+ */
+@Composable
+fun SendFromPhoneDialog(open: suspend (String) -> String?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    PhoneLinkDialog(
+        title = stringResource(R.string.send_title),
+        step3 = stringResource(R.string.send_step3),
+        page = {
+            FeedPageText(
+                title = context.getString(R.string.send_page_title),
+                hint = context.getString(R.string.send_page_hint),
+                placeholder = context.getString(R.string.send_page_placeholder),
+                add = context.getString(R.string.send_page_button),
+                checking = context.getString(R.string.send_page_opening),
+                added = context.getString(R.string.send_page_opened),
+                notFound = context.getString(R.string.send_page_failed),
+            )
+        },
+        add = open,
+        onDismiss = onDismiss,
+        doneText = R.string.send_opened,
+        idleMs = 15 * 60_000L,
+    )
 }

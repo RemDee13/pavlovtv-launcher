@@ -84,6 +84,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.outlined.Lock
+import io.github.remdee13.pavlovtv.graph
+import io.github.remdee13.pavlovtv.data.ParentalLock
+import io.github.remdee13.pavlovtv.ui.lock.NewPinDialog
+import io.github.remdee13.pavlovtv.ui.lock.PinDialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -137,6 +142,8 @@ enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector) {
     HOME(R.string.settings_home, Icons.Outlined.Dashboard),
     BUTTONS(R.string.settings_buttons, Icons.Outlined.SettingsRemote),
     APPS(R.string.settings_apps, Icons.Outlined.Apps),
+    /** Parental lock: a PIN for chosen apps and for these settings. */
+    LOCK(R.string.settings_lock, Icons.Outlined.Lock),
     LANGUAGE(R.string.settings_language, Icons.Outlined.Language),
     ABOUT(R.string.settings_about, Icons.Outlined.Info),
 }
@@ -167,6 +174,8 @@ private sealed interface SettingsDialog {
     data object Upload : SettingsDialog
     data object Storage : SettingsDialog
     data class Capture(val action: RemoteAction) : SettingsDialog
+    data object NewPin : SettingsDialog
+    data object UnlockLock : SettingsDialog
     data object Backup : SettingsDialog
     data object AddCalendar : SettingsDialog
     data object PhoneCalendar : SettingsDialog
@@ -182,6 +191,10 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
     val contentState = rememberLazyListState()
     val s by vm.settings.collectAsState()
     LaunchedEffect(page) { contentState.scrollToItem(0) }
+    val gate = LocalContext.current.graph.pinGate
+    // Moves when the PIN is entered or set, so the lock page shows what it hid.
+    var lockTick by remember { mutableIntStateOf(0) }
+    val unlocked = remember(lockTick, page) { gate.unlocked }
 
     ScreenLayer(onBack = onBack, initialFocus = navFocus.getValue(initialPage)) {
         Row(
@@ -253,10 +266,11 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
                         SettingsPage.WEATHER -> citiesPage(vm, s) { dialog = it }
                         SettingsPage.RATES -> ratesPage(vm, s, onAdd = { dialog = SettingsDialog.AddRate }, onOptions = { dialog = SettingsDialog.RateOptions(it) })
                         SettingsPage.NEWS -> newsPage(vm, s) { dialog = it }
-                        SettingsPage.CALENDAR -> calendarPage(vm, s, onType = { dialog = SettingsDialog.AddCalendar }, onPhone = { dialog = SettingsDialog.PhoneCalendar })
+                        SettingsPage.CALENDAR -> calendarPage(vm, s, onType = { dialog = SettingsDialog.AddCalendar }, onPhone = { dialog = SettingsDialog.PhoneCalendar }, openAccessibility = actions.openAccessibility)
                         SettingsPage.HOME -> homePage(vm, s, actions)
                         SettingsPage.BUTTONS -> buttonsPage(vm, s, actions) { dialog = SettingsDialog.Capture(it) }
                         SettingsPage.APPS -> appsPage(vm)
+                        SettingsPage.LOCK -> lockPage(vm, s, unlocked, onSetPin = { dialog = SettingsDialog.NewPin }, onUnlock = { dialog = SettingsDialog.UnlockLock })
                         SettingsPage.LANGUAGE -> languagePage(actions)
                         SettingsPage.ABOUT -> aboutPage(vm, s, actions) { dialog = SettingsDialog.Backup }
                     }
@@ -308,6 +322,25 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
             onDone = { url -> if (url.startsWith("http")) vm.update { it.copy(wallpaper = it.wallpaper.copy(kind = WallpaperKind.URL, url = url)) } },
         )
         is SettingsDialog.Capture -> ButtonCaptureDialog(vm, s, d.action, actions.openAccessibility) { dialog = null }
+        SettingsDialog.NewPin -> NewPinDialog(
+            onDone = { pin ->
+                vm.update { it.copy(pinHash = ParentalLock.hash(pin)) }
+                gate.unlock()
+                lockTick++
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.UnlockLock -> PinDialog(
+            stored = s.pinHash,
+            subtitle = null,
+            onSuccess = {
+                lockTick++
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+            unlocks = true,
+        )
         SettingsDialog.Backup -> BackupDialog(onLanguage = { actions.setLanguage(it, SettingsPage.ABOUT) }) { dialog = null }
         SettingsDialog.Upload -> UploadDialog(onDismiss = { dialog = null }) { file -> usePhoto(vm, file) }
         SettingsDialog.Storage -> StorageImportDialog(onDismiss = { dialog = null }) { file ->
@@ -578,6 +611,7 @@ private fun LazyListScope.screensaverPage(vm: LauncherViewModel, s: LauncherSett
     item { ToggleRow(stringResource(R.string.saver_show_clock), c.showClock, { v -> vm.update { it.copy(screensaver = it.screensaver.copy(showClock = v)) } }) }
     item { ToggleRow(stringResource(R.string.saver_show_weather), c.showWeather, { v -> vm.update { it.copy(screensaver = it.screensaver.copy(showWeather = v)) } }) }
     item { ToggleRow(stringResource(R.string.saver_show_rates), c.showRates, { v -> vm.update { it.copy(screensaver = it.screensaver.copy(showRates = v)) } }) }
+    item { ToggleRow(stringResource(R.string.saver_show_calendar), c.showCalendar, { v -> vm.update { it.copy(screensaver = it.screensaver.copy(showCalendar = v)) } }, subtitle = stringResource(R.string.saver_show_calendar_hint)) }
     item { ToggleRow(stringResource(R.string.saver_motion), c.motion, { v -> vm.update { it.copy(screensaver = it.screensaver.copy(motion = v)) } }, subtitle = stringResource(R.string.saver_motion_hint)) }
 }
 

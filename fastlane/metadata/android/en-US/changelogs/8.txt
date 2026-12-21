@@ -1,0 +1,6 @@
+• Sleep timer: 15 min to 2 h, a warning a minute before, any button cancels
+• Quick settings: the timer and shortcuts to Wi-Fi, remotes and Bluetooth, picture and sound, inputs
+• Calendar reminders over any app (off by default)
+• Today's events and holidays on the screensaver
+• Send from phone: a YouTube link or a page opens on the TV, words go to search
+• Parental PIN for chosen apps and the settings

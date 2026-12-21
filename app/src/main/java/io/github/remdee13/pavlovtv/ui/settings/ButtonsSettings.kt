@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CurrencyExchange
@@ -58,6 +60,8 @@ internal val RemoteAction.title: Int
         RemoteAction.RATES -> R.string.button_rates
         RemoteAction.CALENDAR -> R.string.button_calendar
         RemoteAction.INPUTS -> R.string.button_inputs
+        RemoteAction.QUICK -> R.string.button_quick
+        RemoteAction.SLEEP_TIMER -> R.string.button_sleep
         RemoteAction.SETTINGS -> R.string.button_settings
     }
 
@@ -71,6 +75,8 @@ private val RemoteAction.icon: ImageVector
         RemoteAction.RATES -> Icons.Outlined.CurrencyExchange
         RemoteAction.CALENDAR -> Icons.Outlined.CalendarMonth
         RemoteAction.INPUTS -> Icons.Outlined.Input
+        RemoteAction.QUICK -> Icons.Outlined.ToggleOn
+        RemoteAction.SLEEP_TIMER -> Icons.Outlined.Bedtime
         RemoteAction.SETTINGS -> Icons.Outlined.Tune
     }
 
@@ -110,7 +116,7 @@ internal fun LazyListScope.buttonsPage(vm: LauncherViewModel, s: LauncherSetting
 
 /** The accessibility service is on; checked again on the way back from the TV's Accessibility screen. */
 @Composable
-private fun rememberServiceEnabled(): Boolean {
+internal fun rememberServiceEnabled(): Boolean {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(RemoteButtons.serviceEnabled(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle

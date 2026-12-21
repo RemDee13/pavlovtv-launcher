@@ -69,6 +69,8 @@ data class ScreensaverConfig(
     val showWeather: Boolean = true,
     val showRates: Boolean = true,
     val motion: Boolean = true,
+    /** Today's next events and holidays above the clock. */
+    val showCalendar: Boolean = true,
 )
 
 @Serializable
@@ -116,6 +118,13 @@ data class LauncherSettings(
     /** Public holidays of the cities' countries, minus [hiddenHolidayCountries]. */
     val showHolidays: Boolean = true,
     val hiddenHolidayCountries: List<String> = emptyList(),
+    /** A card over any app shortly before a timed event (needs the buttons service). Off unless asked for. */
+    val calendarReminders: Boolean = false,
+    val reminderMinutes: Int = 10,
+    /** Parental lock: "salt:sha256" of the PIN, the apps it guards, and whether it guards these settings too. */
+    val pinHash: String? = null,
+    val lockedApps: List<String> = emptyList(),
+    val lockSettings: Boolean = false,
     /** Remote buttons tied to PavlovTV screens (Settings → Remote buttons). */
     val buttons: List<ButtonBinding> = emptyList(),
     // Looks

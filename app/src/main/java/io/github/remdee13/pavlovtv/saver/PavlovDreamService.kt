@@ -63,6 +63,9 @@ class PavlovDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
                         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                             while (true) {
                                 graph.weather.refresh(graph.settings.current)
+                                if (graph.settings.current.screensaver.showCalendar) {
+                                    runCatching { graph.calendar.refresh(AppLocale.effectiveLanguage(this@PavlovDreamService)) }
+                                }
                                 delay(STALE_CHECK_MS)
                             }
                         }
@@ -75,7 +78,8 @@ class PavlovDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
                         graph.rates::refresh,
                         if (settings.screensaver.showRates) settings.rateIds.take(LauncherSettings.HOME_RATES) else emptyList(),
                     )
-                    if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates)
+                    val agenda = rememberSaverAgenda(graph, settings)
+                    if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates, agenda)
                 }
             }
         }

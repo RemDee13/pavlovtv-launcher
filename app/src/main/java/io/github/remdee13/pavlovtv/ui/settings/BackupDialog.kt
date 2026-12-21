@@ -73,7 +73,7 @@ internal fun BackupDialog(onLanguage: (String) -> Unit, onDismiss: () -> Unit) {
                 val backup = SettingsBackup.parse(body) { path ->
                     runCatching { File(path).let { it.isFile && it.canonicalPath.startsWith(files) } }.getOrDefault(false)
                 } ?: return@restore false
-                graph.settings.update { backup.settings }
+                graph.settings.update { SettingsBackup.applied(it, backup.settings) }
                 val newLanguage = backup.language != AppLocale.stored(context)
                 // Stored now, so it holds even if the dialog closes before the restart below.
                 if (newLanguage) AppLocale.store(context, backup.language)

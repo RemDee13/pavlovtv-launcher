@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Event
@@ -30,6 +31,7 @@ import androidx.tv.material3.Text
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.data.CalendarRepository
 import io.github.remdee13.pavlovtv.data.LauncherSettings
+import io.github.remdee13.pavlovtv.data.Reminders
 import io.github.remdee13.pavlovtv.net.FeedPageText
 import io.github.remdee13.pavlovtv.ui.LauncherViewModel
 import io.github.remdee13.pavlovtv.ui.calendar.countryLabel
@@ -41,12 +43,42 @@ import io.github.remdee13.pavlovtv.ui.theme.Type
 import kotlinx.coroutines.launch
 
 /** Holidays of the cities' countries, the calendars added by link, and the widget switch. */
-internal fun LazyListScope.calendarPage(vm: LauncherViewModel, s: LauncherSettings, onType: () -> Unit, onPhone: () -> Unit) {
+internal fun LazyListScope.calendarPage(vm: LauncherViewModel, s: LauncherSettings, onType: () -> Unit, onPhone: () -> Unit, openAccessibility: () -> Unit) {
     item {
         ToggleRow(
             stringResource(R.string.home_show_widget), s.showCalendar, { v -> vm.update { it.copy(showCalendar = v) } },
             subtitle = stringResource(R.string.calendar_widget_hint),
         )
+    }
+
+    // Off unless asked for: a card over whatever is on screen.
+    item { PageHeader(stringResource(R.string.reminders_title)) }
+    item {
+        ToggleRow(
+            stringResource(R.string.reminders_toggle), s.calendarReminders, { v -> vm.update { it.copy(calendarReminders = v) } },
+            subtitle = stringResource(R.string.reminders_hint),
+        )
+    }
+    if (s.calendarReminders) {
+        item {
+            val choices = Reminders.CHOICES
+            val i = choices.indexOf(s.reminderMinutes).coerceAtLeast(0)
+            StepperRow(
+                stringResource(R.string.reminders_before),
+                stringResource(R.string.reminders_minutes, s.reminderMinutes),
+                onDecrease = { vm.update { it.copy(reminderMinutes = choices[(i - 1).coerceAtLeast(0)]) } },
+                onIncrease = { vm.update { it.copy(reminderMinutes = choices[(i + 1) % choices.size]) } },
+            )
+        }
+        item {
+            // Reminders come from the remote buttons service: without it there is nothing to draw them.
+            if (!rememberServiceEnabled()) {
+                SettingRow(
+                    stringResource(R.string.buttons_turn_on), openAccessibility,
+                    subtitle = stringResource(R.string.reminders_needs_service), icon = Icons.Outlined.AccessibilityNew,
+                )
+            }
+        }
     }
 
     item { PageHeader(stringResource(R.string.calendar_holidays)) }

@@ -17,7 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -33,17 +38,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import io.github.remdee13.pavlovtv.Graph
+import io.github.remdee13.pavlovtv.data.CalendarItem
 import io.github.remdee13.pavlovtv.data.LauncherSettings
 import io.github.remdee13.pavlovtv.data.SaverMode
 import io.github.remdee13.pavlovtv.data.WallpaperKind
 import io.github.remdee13.pavlovtv.data.RateSeries
 import io.github.remdee13.pavlovtv.data.WeatherBundle
 import io.github.remdee13.pavlovtv.data.OnlineSource
+import io.github.remdee13.pavlovtv.ui.calendar.ahead
+import io.github.remdee13.pavlovtv.ui.calendar.label
+import io.github.remdee13.pavlovtv.ui.calendar.whenLabel
 import io.github.remdee13.pavlovtv.ui.components.rememberNow
 import io.github.remdee13.pavlovtv.ui.currentLocale
 import io.github.remdee13.pavlovtv.ui.formatTemp
@@ -58,7 +68,11 @@ import io.github.remdee13.pavlovtv.ui.rates.pairLabel
 import io.github.remdee13.pavlovtv.ui.rates.priceText
 import io.github.remdee13.pavlovtv.wallpaper.Gradients
 import io.github.remdee13.pavlovtv.wallpaper.drawGradientPreset
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import android.content.Context
+import java.util.Locale
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -92,6 +106,7 @@ fun Screensaver(
     settings: LauncherSettings,
     weather: WeatherBundle?,
     rates: List<Pair<String, RateSeries?>> = emptyList(),
+    agenda: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val c = settings.screensaver
@@ -133,10 +148,16 @@ fun Screensaver(
         )
         // Shift the overlay a little with every slide so nothing burns into the panel.
         val shift = (index % 4) * 6
-        Row(
-            Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 44.dp).offset(x = shift.dp, y = (-shift).dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 44.dp).offset(x = shift.dp, y = (-shift).dp)) {
+        // Today's next events and holidays, above the clock.
+        if (agenda != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                Icon(Icons.Outlined.Event, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(agenda, style = Type.date.copy(fontSize = 20.sp), color = Palette.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 900.dp))
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
             if (c.showClock) SaverClock(settings.use24h)
             if (c.showWeather) {
                 weather?.main?.let { main ->
@@ -163,6 +184,7 @@ fun Screensaver(
                     }
                 }
             }
+        }
         }
         val caption = slides.getOrNull(index)?.caption.orEmpty()
         if (caption.isNotEmpty()) {
@@ -208,5 +230,34 @@ private fun SaverClock(use24h: Boolean) {
     Column {
         Text(timeText(time, use24h, locale), style = Type.clock.copy(fontSize = 84.sp, letterSpacing = (-2).sp))
         Text(longDate(time, locale), style = Type.date.copy(fontSize = 20.sp), color = Palette.TextSecondary)
+    }
+}
+
+/** Today's and tomorrow's next events for the screensaver, or null when there are none (or it is off). */
+@Composable
+fun rememberSaverAgenda(graph: Graph, settings: LauncherSettings): String? {
+    val context = LocalContext.current
+    val locale = currentLocale()
+    val nowMs by rememberNow(60_000L)
+    val version by graph.calendar.version.collectAsState()
+    val now = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault())
+    val enabled = settings.screensaver.showCalendar
+    val items by produceState<List<CalendarItem>?>(null, enabled, version, settings, now.toLocalDate(), now.zone) {
+        value = if (!enabled) null else withContext(Dispatchers.Default) {
+            runCatching { graph.calendar.items(now.toLocalDate(), now.toLocalDate().plusDays(1), settings, now.zone) }.getOrNull()
+        }
+    }
+    return agendaLine(context, items, now, settings.use24h, locale)
+}
+
+/** "15:00 Dentist · Tomorrow 09:30 Gym": the next two items of today and tomorrow. */
+internal fun agendaLine(context: Context, items: List<CalendarItem>?, now: ZonedDateTime, use24h: Boolean, locale: Locale): String? {
+    val tomorrow = now.toLocalDate().plusDays(1)
+    val next = items.orEmpty().ahead(now).filter { !it.firstDay.isAfter(tomorrow) }.take(2)
+    if (next.isEmpty()) return null
+    return next.joinToString("  ·  ") { item ->
+        val day = whenLabel(context, item, now, use24h, locale)
+        val time = if (!item.allDay && item.firstDay == tomorrow) " " + timeText(item.start, use24h, locale) else ""
+        "$day$time ${item.label()}"
     }
 }

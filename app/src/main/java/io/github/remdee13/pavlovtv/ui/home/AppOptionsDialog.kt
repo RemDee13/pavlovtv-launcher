@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -32,6 +34,8 @@ class AppOptionsActions(
     val hide: () -> Unit,
     val info: () -> Unit,
     val uninstall: () -> Unit,
+    /** Needs the PIN to take the lock off; null when no parental PIN is set. */
+    val toggleLock: (() -> Unit)? = null,
 )
 
 @Composable
@@ -42,6 +46,7 @@ fun AppOptionsDialog(
     favoriteCount: Int,
     onDismiss: () -> Unit,
     actions: AppOptionsActions,
+    locked: Boolean = false,
 ) {
     val first = remember { FocusRequester() }
     GlassDialog(onDismiss = onDismiss, modifier = Modifier.widthIn(min = 380.dp, max = 520.dp), initialFocus = first) {
@@ -59,6 +64,13 @@ fun AppOptionsDialog(
                 Spacer(Modifier.width(12.dp))
                 Text("${favoriteIndex + 1} / $favoriteCount", style = Type.small, color = Palette.TextSecondary)
             }
+        }
+        actions.toggleLock?.let { toggle ->
+            GlassButton(
+                stringResource(if (locked) R.string.app_unlock else R.string.app_lock),
+                { toggle(); onDismiss() },
+                icon = if (locked) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+            )
         }
         GlassButton(stringResource(R.string.app_hide), { actions.hide(); onDismiss() }, icon = Icons.Outlined.VisibilityOff)
         GlassButton(stringResource(R.string.app_info), { actions.info(); onDismiss() }, icon = Icons.Outlined.Info)
