@@ -15,6 +15,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # From v6 the Gradle cache runs a closed-source component under Gradle's own terms of use.
+      # v5 stays MIT; moving to v6 means accepting those terms, which is the maintainer's call.
+      - dependency-name: "gradle/actions*"
+        update-types: ["version-update:semver-major"]
     groups:
       actions:
         patterns: ["*"]
