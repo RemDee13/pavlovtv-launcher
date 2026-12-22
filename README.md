@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.7.0:** a sleep timer, a quick settings panel, calendar reminders over any app, today's events on the screensaver, links from your phone that open on the TV, and a parental PIN for chosen apps. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.7.0)
+> **New in 0.8.0:** your phone as a remote with typing, voice commands, a kitchen timer over any app, a Wi‑Fi QR code for guests, notes, a morning summary, profiles, screen time and internet radio. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.8.0)
 
 <br>
 
@@ -194,6 +194,57 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
       Chosen apps, and if you want the settings too, open only with a four-digit PIN.
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/phoneremote.svg" width="48" alt="Phone remote icon"><br>
+      <b>Your phone as a remote</b><br>
+      Back, Home, pause and volume, typing into the TV's search fields, your favorite apps. Works over YouTube or any app.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/voicecmd.svg" width="48" alt="Voice commands icon"><br>
+      <b>Voice commands</b><br>
+      “HDMI 2”, “open YouTube”, “timer 10 minutes”, “weather”, “radio jazz”, “note: milk”. Anything else is still a search.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/timer.svg" width="48" alt="Kitchen timer icon"><br>
+      <b>Kitchen timer</b><br>
+      1 minute to an hour. The countdown sits in a corner over any app, then a card and three beeps when the time is up.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/wifi.svg" width="48" alt="Guest Wi-Fi icon"><br>
+      <b>Wi‑Fi for guests</b><br>
+      Enter your network once, from the phone or with the remote. Guests scan the QR code on the TV and they're in.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/notes.svg" width="48" alt="Notes icon"><br>
+      <b>Notes and shopping list</b><br>
+      Add from the phone, by voice or with the remote. A paste becomes one note per line; tick them off on the TV.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/morning.svg" width="48" alt="Morning summary icon"><br>
+      <b>Morning summary</b><br>
+      The first time the TV comes on in the morning: weather, rain, today's events, rates and three headlines. Off until you turn it on.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="./assets/readme/icons/profiles.svg" width="48" alt="Profiles icon"><br>
+      <b>Profiles</b><br>
+      One for you, one for your partner: each with its own app row, hidden apps, wallpaper, style and news. Switch in one press.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/screentime.svg" width="48" alt="Screen time icon"><br>
+      <b>Screen time</b><br>
+      How long each app was open, today and for each of the last 7 days. Read on the TV, kept nowhere.
+    </td>
+    <td valign="top">
+      <img src="./assets/readme/icons/radio.svg" width="48" alt="Radio icon"><br>
+      <b>Internet radio</b><br>
+      Thousands of stations by country, name or genre. Keep favorites, and leave it playing with the screensaver on.
+    </td>
+  </tr>
 </table>
 
 <br>
@@ -336,8 +387,9 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | **Hold OK** on a tile | Menu: add to favorites, move, hide, app info, uninstall |
 | **← →** in Move mode | Slides the tile along the row, as far as you want |
 | **OK** or **Back** in Move mode | Drops the tile in its new place |
-| **⏻ switches** in the top bar | Quick settings: the sleep timer, Wi-Fi, remotes and Bluetooth, picture and sound, links from your phone. With a timer running, it shows the minutes left |
-| **🔍** in the top bar | Voice search: say an app, an input or what to watch |
+| **⏻ switches** in the top bar | Quick settings: the sleep and kitchen timers, Wi-Fi, remotes and Bluetooth, picture and sound, the phone remote, radio, notes, guest Wi‑Fi and screen time. With a timer running, it shows the minutes left |
+| **⏱ 4:59**, **📻 station**, **☑ 3** or a profile badge in the top bar | The kitchen timer, the radio, notes not yet done, who is watching. Each shows only while there is something to show |
+| **🔍** in the top bar | Voice search and commands: say an app, an input, “timer 10 minutes”, “weather”, “radio jazz” or what to watch |
 | **⚙** in the top bar | PavlovTV settings |
 | **♥** in the top bar | Saves the wallpaper to Favorites, or takes it out |
 | **Update to …** in the top bar | Downloads the new version and installs it after you confirm |
@@ -369,10 +421,18 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Photos, links and settings backups from your phone | A small web page served by the TV itself, on your Wi-Fi only, behind a random address in the QR code | While that screen is open (links to open on the TV: up to 15 minutes after the last one) |
 | New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
 | Voice search | The TV's own speech recognizer (Google on most TVs); PavlovTV only gets the text back | You press 🔍 or your search button |
+| Phone remote | A web page served by the TV itself, on your Wi-Fi only, behind a random address in the QR code | From when you open it until you press Turn off, the screen goes off, or 30 minutes without use |
+| Radio stations and streams | [Radio Browser](https://www.radio-browser.info) for the list, [GeoJS](https://www.geojs.io) for your country; the stream comes from the station itself | You open Radio |
+| Guest Wi‑Fi | Nowhere: the name and password stay on the TV and are left out of Android and settings backups | — |
+| Screen time | Nowhere: Android's own usage history, read on the TV when you open the screen | You allow Usage access |
 
 Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it. PavlovTV has no microphone permission: the TV's own voice input listens.
 
-**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar reminders and the sleep timer's warning over other apps, and at the end of the timer asks Android to put the TV to sleep, as a short press of the power button does.
+**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar reminders, the kitchen timer and the sleep timer's warning over other apps, and at the end of the sleep timer asks Android to put the TV to sleep, as a short press of the power button does.
+
+**Typing from the phone** is a second, separate accessibility service, **PavlovTV typing**, also off until you turn it on. Putting text into another app's search field needs a service that can see that field, so it is kept apart from the buttons service, which stays blind to the screen. It does one thing: when you tap **Type on TV** on the phone page, it finds the field that has focus and puts your text in it. It reads nothing else and sends nothing anywhere.
+
+**Screen time** needs Android's **Usage access** for PavlovTV. The numbers come from Android's own history, are read on the TV when you open the screen and are not stored or sent.
 
 **The parental PIN** is stored only as a salted hash on the TV and never goes into a settings backup.
 
@@ -402,7 +462,9 @@ Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good pa
 | Reorder and hide apps freely | ✅ | Limited |
 | Recommendation rows from apps | ✅ you pick which | ✅ |
 | Google account required | No | Yes on Google TV |
-| Voice search inside the launcher | ✅ apps, inputs, YouTube | ✅ |
+| Voice search inside the launcher | ✅ apps, inputs, YouTube, timers, radio | ✅ |
+| Phone as a remote, with typing | ✅ no app to install | Some, with the maker's app |
+| Profiles without a Google account | ✅ | Google accounts only |
 | Your own actions on remote buttons | ✅ | — |
 | Open source | ✅ GPL-3.0 | — |
 
@@ -569,6 +631,26 @@ The lock covers PavlovTV only: Google Assistant, the TV's own app list or a link
 </details>
 
 <details>
+<summary><b>How do I use my phone as a remote?</b></summary>
+
+Quick settings → **Phone as a remote**, scan the QR code. The page has Back, Home, pause, rewind and volume, a box to type into the TV, the kitchen timer, your notes and your favorite apps. It keeps working while YouTube or any other app is open, and turns off when you press **Turn off**, when the TV goes to sleep, or after 30 minutes without use.
+
+Back and Home need **PavlovTV buttons** in Accessibility; typing needs **PavlovTV typing**. If a TV app's own keyboard does not take the text, use **Search YouTube** or **Open** instead. Arrow keys from the phone need Android 13; on older TVs the page shows the other buttons only.
+</details>
+
+<details>
+<summary><b>Screen time says it needs Usage access, but my TV has no such screen.</b></summary>
+
+Some TVs hide it. From a computer on the same network, with ADB turned on: `adb shell appops set io.github.remdee13.pavlovtv GET_USAGE_STATS allow`. It only lets PavlovTV read how long apps were open; turn it off the same way with `deny`.
+</details>
+
+<details>
+<summary><b>How do profiles work?</b></summary>
+
+Settings → **Profiles** → **Add profile**. Your current home screen becomes the first profile and the new one starts as its copy. Each profile keeps its own favorite row, hidden apps, wallpaper, interface style and news. Switch with the badge in the top bar, in Quick settings or by saying “profile Anna”. Weather, rates, the calendar, remote buttons and the PIN are shared.
+</details>
+
+<details>
 <summary><b>Does it work without the internet?</b></summary>
 
 Apps, favorites and the built-in gradient wallpapers work offline. Weather, news and online wallpapers need a connection; when the TV starts before its Wi-Fi, they catch up as soon as the internet is back.
@@ -606,6 +688,15 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Calendar reminders over any app and on the screensaver
 - [x] Links from your phone open on the TV
 - [x] Parental PIN for apps and settings
+- [x] Phone as a remote, with typing
+- [x] Voice commands
+- [x] Kitchen timer over any app
+- [x] Wi‑Fi QR code for guests
+- [x] Notes and shopping list
+- [x] Morning summary
+- [x] Profiles
+- [x] Screen time
+- [x] Internet radio
 - [ ] Testing on more TVs and boxes
 - [ ] More languages, with your help
 

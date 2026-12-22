@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
@@ -87,6 +88,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.outlined.Lock
 import io.github.remdee13.pavlovtv.graph
 import io.github.remdee13.pavlovtv.data.ParentalLock
+import io.github.remdee13.pavlovtv.data.Profiles
 import io.github.remdee13.pavlovtv.ui.lock.NewPinDialog
 import io.github.remdee13.pavlovtv.ui.lock.PinDialog
 import androidx.compose.ui.res.stringResource
@@ -140,6 +142,8 @@ enum class SettingsPage(@StringRes val title: Int, val icon: ImageVector) {
     NEWS(R.string.settings_news, Icons.Outlined.Newspaper),
     CALENDAR(R.string.settings_calendar, Icons.Outlined.CalendarMonth),
     HOME(R.string.settings_home, Icons.Outlined.Dashboard),
+    /** Home screens of the people who use this TV. */
+    PROFILES(R.string.settings_profiles, Icons.Outlined.People),
     BUTTONS(R.string.settings_buttons, Icons.Outlined.SettingsRemote),
     APPS(R.string.settings_apps, Icons.Outlined.Apps),
     /** Parental lock: a PIN for chosen apps and for these settings. */
@@ -179,6 +183,9 @@ private sealed interface SettingsDialog {
     data object Backup : SettingsDialog
     data object AddCalendar : SettingsDialog
     data object PhoneCalendar : SettingsDialog
+    data object AddProfile : SettingsDialog
+    data class ProfileOptions(val index: Int) : SettingsDialog
+    data class RenameProfile(val index: Int) : SettingsDialog
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -268,6 +275,7 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
                         SettingsPage.NEWS -> newsPage(vm, s) { dialog = it }
                         SettingsPage.CALENDAR -> calendarPage(vm, s, onType = { dialog = SettingsDialog.AddCalendar }, onPhone = { dialog = SettingsDialog.PhoneCalendar }, openAccessibility = actions.openAccessibility)
                         SettingsPage.HOME -> homePage(vm, s, actions)
+                        SettingsPage.PROFILES -> profilesPage(s, onAdd = { dialog = SettingsDialog.AddProfile }, onOptions = { dialog = SettingsDialog.ProfileOptions(it) })
                         SettingsPage.BUTTONS -> buttonsPage(vm, s, actions) { dialog = SettingsDialog.Capture(it) }
                         SettingsPage.APPS -> appsPage(vm)
                         SettingsPage.LOCK -> lockPage(vm, s, unlocked, onSetPin = { dialog = SettingsDialog.NewPin }, onUnlock = { dialog = SettingsDialog.UnlockLock })
@@ -340,6 +348,25 @@ fun SettingsScreen(vm: LauncherViewModel, initialPage: SettingsPage, onBack: () 
             },
             onDismiss = { dialog = null },
             unlocks = true,
+        )
+        SettingsDialog.AddProfile -> {
+            val firstName = stringResource(R.string.profiles_first_name)
+            TextInputDialog(
+                title = stringResource(R.string.profiles_add),
+                initial = "",
+                placeholder = stringResource(R.string.profiles_name),
+                hint = if (s.profiles.isEmpty()) stringResource(R.string.profiles_add_first_hint) else null,
+                onDismiss = { dialog = null },
+                onDone = { name -> vm.update { Profiles.add(it, name, firstName) } },
+            )
+        }
+        is SettingsDialog.ProfileOptions -> ProfileOptionsDialog(vm, s, d.index, onRename = { dialog = SettingsDialog.RenameProfile(d.index) }) { dialog = null }
+        is SettingsDialog.RenameProfile -> TextInputDialog(
+            title = stringResource(R.string.profiles_rename),
+            initial = s.profiles.getOrNull(d.index)?.name.orEmpty(),
+            placeholder = stringResource(R.string.profiles_name),
+            onDismiss = { dialog = null },
+            onDone = { name -> vm.update { Profiles.rename(it, d.index, name) } },
         )
         SettingsDialog.Backup -> BackupDialog(onLanguage = { actions.setLanguage(it, SettingsPage.ABOUT) }) { dialog = null }
         SettingsDialog.Upload -> UploadDialog(onDismiss = { dialog = null }) { file -> usePhoto(vm, file) }
@@ -790,6 +817,8 @@ private fun LazyListScope.homePage(vm: LauncherViewModel, s: LauncherSettings, a
     item { ToggleRow(stringResource(R.string.settings_news), s.showNews, { v -> vm.update { it.copy(showNews = v) } }) }
     item { ToggleRow(stringResource(R.string.home_phone_apps), s.showPhoneApps, { v -> vm.update { it.copy(showPhoneApps = v) } }, subtitle = stringResource(R.string.home_phone_apps_hint)) }
     item { ToggleRow(stringResource(R.string.home_inputs_show), s.showInputs, { v -> vm.update { it.copy(showInputs = v) } }, subtitle = stringResource(R.string.home_inputs_hint)) }
+    item { ToggleRow(stringResource(R.string.notes_show), s.showNotes, { v -> vm.update { it.copy(showNotes = v) } }, subtitle = stringResource(R.string.notes_show_hint)) }
+    item { ToggleRow(stringResource(R.string.morning_toggle), s.morningSummary, { v -> vm.update { it.copy(morningSummary = v) } }, subtitle = stringResource(R.string.morning_toggle_hint)) }
     item { PageHeader(stringResource(R.string.recs_title)) }
     item { ToggleRow(stringResource(R.string.recs_show), s.showRecommendations, { v -> vm.update { it.copy(showRecommendations = v) } }, subtitle = stringResource(R.string.recs_hint)) }
     item {

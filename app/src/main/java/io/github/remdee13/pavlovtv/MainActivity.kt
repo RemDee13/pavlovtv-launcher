@@ -60,6 +60,19 @@ import io.github.remdee13.pavlovtv.buttons.RemoteAction
 import io.github.remdee13.pavlovtv.buttons.RemoteButtons
 import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.search.SearchTargets
+import io.github.remdee13.pavlovtv.search.SearchMatch
+import io.github.remdee13.pavlovtv.search.VoiceCommand
+import io.github.remdee13.pavlovtv.search.VoiceCommands
+import io.github.remdee13.pavlovtv.search.VoiceInputs
+import io.github.remdee13.pavlovtv.search.VoiceScreen
+import io.github.remdee13.pavlovtv.ui.tools.GuestWifiDialog
+import io.github.remdee13.pavlovtv.ui.tools.MorningScreen
+import io.github.remdee13.pavlovtv.ui.tools.MorningWindow
+import io.github.remdee13.pavlovtv.ui.tools.NotesScreen
+import io.github.remdee13.pavlovtv.ui.tools.PhoneRemoteDialog
+import io.github.remdee13.pavlovtv.ui.tools.RadioScreen
+import io.github.remdee13.pavlovtv.ui.tools.ScreenTimeScreen
+import io.github.remdee13.pavlovtv.ui.settings.ProfilePickerDialog
 import io.github.remdee13.pavlovtv.ui.search.SearchActions
 import io.github.remdee13.pavlovtv.ui.search.SearchScreen
 import io.github.remdee13.pavlovtv.ui.quick.QuickActions
@@ -126,6 +139,17 @@ private sealed interface Layer {
     data object Quick : Layer
     /** A link or words typed on the phone open on the TV. */
     data object Send : Layer
+    /** The phone as a remote: its QR code and the services it needs. */
+    data object Remote : Layer
+    data object Notes : Layer
+    /** [query]: a station or genre said by voice. */
+    data class Radio(val query: String? = null) : Layer
+    data object ScreenTime : Layer
+    data object Wifi : Layer
+    data object Morning : Layer
+    data object Profiles : Layer
+    /** The screensaver over the radio; Back returns to the radio. */
+    data object RadioSaver : Layer
 }
 
 class MainActivity : ComponentActivity() {
@@ -269,9 +293,12 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
     }
 
     // The TV's own speech recognizer (Google on Android TV): no microphone permission needed here.
+    // Set below, once the actions it uses exist: "HDMI 2", "timer 10 minutes", "open YouTube"…
+    // A plain holder, not state: it changes with every composition and nothing redraws from it.
+    val voiceCommand = remember { arrayOf<(String) -> Boolean>({ false }) }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!text.isNullOrBlank()) {
+        if (!text.isNullOrBlank() && !voiceCommand[0](text)) {
             searchQuery = text
             spoken++
         }
@@ -326,6 +353,28 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
         graph.buttons.takePending()?.let { perform(it, toggle = false) }
         graph.buttons.presses.collect { perform(it.action, it.toggle) }
     }
+    // Words from the phone remote: PavlovTV's search, with them already typed in.
+    LaunchedEffect(Unit) {
+        fun show(words: String) {
+            appOptions = null
+            moving = null
+            searchQuery = words
+            layer = Layer.Search
+        }
+        graph.buttons.takePendingSearch()?.let(::show)
+        graph.buttons.searches.collect(::show)
+    }
+    // The first time PavlovTV comes up in the morning: the day at a glance (when turned on).
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val flags = activity.getSharedPreferences("launcher_flags", Context.MODE_PRIVATE)
+            val now = java.time.ZonedDateTime.now()
+            if (layer == null && appOptions == null && MorningWindow.due(graph.settings.current, now, flags.getString("morning_shown", null))) {
+                flags.edit().putString("morning_shown", now.toLocalDate().toString()).apply()
+                layer = Layer.Morning
+            }
+        }
+    }
 
     BackHandler(enabled = layer == null && appOptions == null && moving == null) {
         scope.launch { listState.animateScrollToItem(0) }
@@ -378,8 +427,12 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
             toggleFavorite = { vm.toggleFavoriteWallpaper { favoriteToast(activity, it) } },
             search = openSearch,
             openQuick = { layer = Layer.Quick },
+            openNotes = { layer = Layer.Notes },
+            openRadio = { layer = Layer.Radio() },
+            openProfiles = { layer = Layer.Profiles },
         )
     }
+    voiceCommand[0] = { text -> runVoice(activity, vm, graph, text, homeActions) { layer = it } }
     val openAccessibility: () -> Unit = remember {
         {
             // Android TV hides the standard screen behind a stub; its own one comes first.
@@ -506,8 +559,23 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                         openLauncherSettings = { layer = Layer.Settings(SettingsPage.APPEARANCE) },
                         sendFromPhone = { layer = Layer.Send },
                         openAccessibility = openAccessibility,
+                        openRemote = { layer = Layer.Remote },
+                        openNotes = { layer = Layer.Notes },
+                        openRadio = { layer = Layer.Radio() },
+                        openScreenTime = { layer = Layer.ScreenTime },
+                        openWifi = { layer = Layer.Wifi },
+                        openProfiles = if (settings.profiles.size > 1) ({ layer = Layer.Profiles }) else null,
                     ),
+                    profileName = io.github.remdee13.pavlovtv.data.Profiles.active(settings)?.name,
                 )
+                Layer.Remote -> PhoneRemoteDialog(onDismiss = { layer = null }, openAccessibility = openAccessibility)
+                Layer.Notes -> NotesScreen(vm, onBack = { layer = null }, openRemote = { layer = Layer.Remote })
+                is Layer.Radio -> RadioScreen(vm, l.query, onBack = { layer = null }, openScreensaver = { layer = Layer.RadioSaver })
+                Layer.RadioSaver -> SaverPreview(vm, onBack = { layer = Layer.Radio() })
+                Layer.ScreenTime -> ScreenTimeScreen(onBack = { layer = null })
+                Layer.Wifi -> GuestWifiDialog(onDismiss = { layer = null })
+                Layer.Morning -> MorningScreen(vm, onBack = { layer = null }, openNews = { layer = Layer.News(it, read = true) })
+                Layer.Profiles -> ProfilePickerDialog(vm, settings, onManage = { layer = Layer.Settings(SettingsPage.PROFILES) }, onDismiss = { layer = null })
                 Layer.Send -> SendFromPhoneDialog(open = openFromPhone, onDismiss = { layer = null })
                 Layer.SaverPreview -> SaverPreview(vm, onBack = { layer = Layer.Settings(SettingsPage.SCREENSAVER) })
                 Layer.Search -> SearchScreen(
@@ -623,7 +691,8 @@ private fun SaverPreview(vm: LauncherViewModel, onBack: () -> Unit) {
                 .onKeyEvent { if (it.type == KeyEventType.KeyDown) { onBack(); true } else false },
         ) {
             val agenda = io.github.remdee13.pavlovtv.saver.rememberSaverAgenda(context.graph, settings)
-            if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates, agenda)
+            val radio by context.graph.radioPlayer.state.collectAsState()
+            if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates, agenda, nowPlaying = (radio as? io.github.remdee13.pavlovtv.data.RadioState.Playing)?.station?.name)
         }
     }
 }
@@ -651,6 +720,77 @@ private fun needsPin(settings: LauncherSettings, packageName: String) = settings
 private fun settingsLocked(settings: LauncherSettings, graph: Graph, tick: Int): Boolean {
     if (settings.pinHash == null || !settings.lockSettings) return false
     return !remember(tick) { graph.pinGate.unlocked }
+}
+
+/**
+ * A voice command, if [text] is one: true when it was carried out (or answered with a message),
+ * false to search for the words as before.
+ */
+private fun runVoice(activity: MainActivity, vm: LauncherViewModel, graph: Graph, text: String, actions: HomeActions, setLayer: (Layer?) -> Unit): Boolean {
+    fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+    when (val command = VoiceCommands.parse(text) ?: return false) {
+        is VoiceCommand.OpenApp -> {
+            val app = SearchMatch.rank(command.name, vm.visibleApps.value, limit = 1) { it.label }.firstOrNull() ?: return false
+            setLayer(null)
+            actions.launchApp(app)
+        }
+        is VoiceCommand.Input -> {
+            val source = VoiceInputs.pick(command.name, vm.inputs.value) ?: return false
+            setLayer(null)
+            actions.openInput(source)
+        }
+        is VoiceCommand.Timer -> {
+            setLayer(null)
+            graph.kitchenTimer.set(command.minutes.takeIf { it > 0 })
+            toast(if (command.minutes > 0) activity.getString(R.string.timer_set, command.minutes) else activity.getString(R.string.remote_timer_off))
+        }
+        is VoiceCommand.Sleep -> {
+            setLayer(null)
+            if (!io.github.remdee13.pavlovtv.buttons.SleepTimer.supported) {
+                toast(activity.getString(R.string.sleep_unsupported))
+            } else {
+                graph.sleepTimer.set(command.minutes.takeIf { it > 0 })
+                toast(if (command.minutes > 0) activity.getString(R.string.sleep_in, command.minutes) else activity.getString(R.string.sleep_off))
+            }
+        }
+        is VoiceCommand.Screen -> setLayer(
+            when (command.screen) {
+                VoiceScreen.WEATHER -> Layer.Weather()
+                VoiceScreen.NEWS -> Layer.News(0, read = false)
+                VoiceScreen.RATES -> Layer.Rates
+                VoiceScreen.CALENDAR -> Layer.Calendar
+                VoiceScreen.CLOCKS -> Layer.Clocks()
+                VoiceScreen.NOTES -> Layer.Notes
+                VoiceScreen.SCREEN_TIME -> Layer.ScreenTime
+                VoiceScreen.SETTINGS -> Layer.Settings(SettingsPage.APPEARANCE)
+                VoiceScreen.PHONE_REMOTE -> Layer.Remote
+                VoiceScreen.GUEST_WIFI -> Layer.Wifi
+                VoiceScreen.QUICK -> Layer.Quick
+            },
+        )
+        is VoiceCommand.Radio -> setLayer(Layer.Radio(command.query))
+        VoiceCommand.StopRadio -> {
+            setLayer(null)
+            graph.radioPlayer.stop()
+        }
+        is VoiceCommand.AddNote -> {
+            setLayer(null)
+            vm.update { it.copy(notes = io.github.remdee13.pavlovtv.data.Notes.add(it.notes, command.text)) }
+            toast(activity.getString(R.string.notes_added, command.text))
+        }
+        is VoiceCommand.Profile -> {
+            val profiles = graph.settings.current.profiles
+            val index = SearchMatch.rank(command.name, profiles.indices.toList(), limit = 1) { profiles[it].name }.firstOrNull()
+            setLayer(null)
+            if (index == null) {
+                toast(activity.getString(R.string.profiles_not_found, command.name))
+            } else {
+                vm.update { io.github.remdee13.pavlovtv.data.Profiles.switch(it, index) }
+                toast(profiles[index].name)
+            }
+        }
+    }
+    return true
 }
 
 private const val EXTRA_REOPEN_SETTINGS = "io.github.remdee13.pavlovtv.REOPEN_SETTINGS"

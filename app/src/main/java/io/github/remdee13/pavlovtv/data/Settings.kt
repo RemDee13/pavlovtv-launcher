@@ -127,6 +127,17 @@ data class LauncherSettings(
     val lockSettings: Boolean = false,
     /** Remote buttons tied to PavlovTV screens (Settings → Remote buttons). */
     val buttons: List<ButtonBinding> = emptyList(),
+    /** Notes and the shopping list, from the phone or by voice. */
+    val notes: List<Note> = emptyList(),
+    /** A notes button at the top of home while there are notes. */
+    val showNotes: Boolean = true,
+    /** The first time PavlovTV comes up in the morning: weather, events, news and rates on one screen. */
+    val morningSummary: Boolean = false,
+    /** Home screens of the people who use this TV; empty until a second one is added. See [Profiles]. */
+    val profiles: List<Profile> = emptyList(),
+    val activeProfile: Int = 0,
+    /** Radio stations kept for later. */
+    val radioFavorites: List<RadioStation> = emptyList(),
     // Looks
     val wallpaper: WallpaperConfig = WallpaperConfig(),
     val screensaver: ScreensaverConfig = ScreensaverConfig(),

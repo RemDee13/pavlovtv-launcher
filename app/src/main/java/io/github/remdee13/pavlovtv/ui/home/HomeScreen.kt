@@ -36,6 +36,19 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Radio
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.foundation.shape.CircleShape
+import io.github.remdee13.pavlovtv.ui.components.GlassCard
+import io.github.remdee13.pavlovtv.ui.settings.ProfileAvatar
+import io.github.remdee13.pavlovtv.data.Profile
+import io.github.remdee13.pavlovtv.data.Profiles
+import io.github.remdee13.pavlovtv.data.RadioState
+import io.github.remdee13.pavlovtv.data.station
+import io.github.remdee13.pavlovtv.buttons.KitchenTimer
 import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
@@ -132,6 +145,10 @@ class HomeActions(
     val search: () -> Unit,
     /** Sleep timer and the TV's own settings. */
     val openQuick: () -> Unit,
+    val openNotes: () -> Unit,
+    val openRadio: () -> Unit,
+    /** "Who is watching?" */
+    val openProfiles: () -> Unit,
 )
 
 /** Widgets that do not fit side by side scroll sideways, only as far as the focused one needs. */
@@ -258,7 +275,11 @@ fun HomeScreen(
                 // Only pictures from the internet can be saved; favorites themselves are files already.
                 val favorite = (image?.data as? String)?.let { it in favoriteUrls }
                 val todayLine = rememberTodayLine(vm, enabled = !settings.showCalendar, use24h = settings.use24h)
-                TopBar(settings.use24h, image?.caption.orEmpty(), updateButtonText(update), favorite, todayLine, actions)
+                TopBar(
+                    settings.use24h, image?.caption.orEmpty(), updateButtonText(update), favorite, todayLine, actions,
+                    notes = if (settings.showNotes) settings.notes.count { !it.done } else 0,
+                    profile = Profiles.active(settings)?.takeIf { settings.profiles.size > 1 },
+                )
             }
 
             if (settings.showWeather || settings.showRates || settings.showNews || settings.showCalendar) {
@@ -467,7 +488,16 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favorite: Boolean?, todayLine: String?, actions: HomeActions) {
+private fun TopBar(
+    use24h: Boolean,
+    caption: String,
+    updateText: String?,
+    favorite: Boolean?,
+    todayLine: String?,
+    actions: HomeActions,
+    notes: Int,
+    profile: Profile?,
+) {
     // Hours and minutes only; rememberNow lands on the minute, so the clock still turns on time.
     val now by rememberNow(60_000L)
     val locale = currentLocale()
@@ -523,8 +553,33 @@ private fun TopBar(use24h: Boolean, caption: String, updateText: String?, favori
             )
             Spacer(Modifier.width(14.dp))
         }
+        // Radio, kitchen timer, notes and profile: each only while there is something to show.
+        val graph = LocalContext.current.graph
+        val radio by graph.radioPlayer.state.collectAsState()
+        radio.station?.let { station ->
+            GlassButton(station.name, actions.openRadio, icon = Icons.Outlined.Radio, accent = radio is RadioState.Playing, modifier = Modifier.widthIn(max = 220.dp))
+            Spacer(Modifier.width(14.dp))
+        }
+        val kitchenEnd by graph.kitchenTimer.endsAt.collectAsState()
+        kitchenEnd?.let { end ->
+            val tick by rememberNow(1000L)
+            val left = ((end - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0) + 999) / 1000
+            // Read so the pill ticks with the clock.
+            if (tick > 0) GlassButton(KitchenTimer.clock(left), actions.openQuick, icon = Icons.Outlined.Timer, accent = true)
+            Spacer(Modifier.width(14.dp))
+        }
+        if (notes > 0) {
+            GlassButton(notes.toString(), actions.openNotes, icon = Icons.Outlined.Checklist)
+            Spacer(Modifier.width(14.dp))
+        }
+        if (profile != null) {
+            GlassCard(onClick = actions.openProfiles, shape = CircleShape, focusedScale = 1.1f, modifier = Modifier.size(46.dp)) {
+                Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { ProfileAvatar(profile, 34.dp) }
+            }
+            Spacer(Modifier.width(14.dp))
+        }
         // The sleep timer, when it runs, shows how long is left.
-        val timer = LocalContext.current.graph.sleepTimer
+        val timer = graph.sleepTimer
         val endsAt by timer.endsAt.collectAsState()
         val left = endsAt?.let { timer.minutesLeft() }
         if (left != null) {

@@ -116,12 +116,19 @@ internal fun LazyListScope.buttonsPage(vm: LauncherViewModel, s: LauncherSetting
 
 /** The accessibility service is on; checked again on the way back from the TV's Accessibility screen. */
 @Composable
-internal fun rememberServiceEnabled(): Boolean {
+internal fun rememberServiceEnabled(): Boolean = rememberEnabled(RemoteButtons::serviceEnabled)
+
+/** "Typing from the phone" is on; checked again the same way. */
+@Composable
+internal fun rememberTypingEnabled(): Boolean = rememberEnabled(RemoteButtons::typingEnabled)
+
+@Composable
+private fun rememberEnabled(check: (android.content.Context) -> Boolean): Boolean {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(RemoteButtons.serviceEnabled(context)) }
+    var enabled by remember { mutableStateOf(check(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { enabled = RemoteButtons.serviceEnabled(context) }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { enabled = check(context) }
     }
     return enabled
 }

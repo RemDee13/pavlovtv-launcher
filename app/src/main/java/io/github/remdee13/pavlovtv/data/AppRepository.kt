@@ -88,7 +88,7 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
         return byPackage.values.sortedWith { a, b -> collator.compare(a.label, b.label) }
     }
 
-    fun launch(activity: Activity, app: AppEntry): Boolean {
+    fun launch(activity: Context, app: AppEntry): Boolean {
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(if (app.isTv) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
             .setComponent(app.component)

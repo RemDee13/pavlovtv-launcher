@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityEvent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Timer
 import io.github.remdee13.pavlovtv.MainActivity
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.data.AppLocale
@@ -49,6 +50,8 @@ import java.time.ZonedDateTime
 class ButtonService : AccessibilityService() {
     private var scope: CoroutineScope? = null
     private var card: OverlayCard? = null
+    /** The kitchen timer's countdown, top left. */
+    private var pill: OverlayCard? = null
     private var showing = Showing.NONE
     private var hideJob: Job? = null
     /** The key that cancelled the sleep timer: its release and repeats are ours too. */
@@ -66,6 +69,8 @@ class ButtonService : AccessibilityService() {
             graph.sleepTimer.cancel()
             // Whoever entered the PIN for the settings has gone too.
             graph.pinGate.lock()
+            // The phone remote's page stops working: whoever held it has gone too.
+            graph.phoneRemote.stop()
             hide()
         }
     }
@@ -78,17 +83,23 @@ class ButtonService : AccessibilityService() {
         super.onServiceConnected()
         val scope = MainScope().also { scope = it }
         card = OverlayCard(this)
+        pill = OverlayCard(this, android.view.Gravity.TOP or android.view.Gravity.START)
+        current = this
         runCatching { registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF)) }
         scope.launch { watchSleepTimer() }
         scope.launch { watchReminders() }
+        scope.launch { watchKitchenTimer() }
     }
 
     override fun onDestroy() {
+        if (current === this) current = null
         scope?.cancel()
         scope = null
         runCatching { unregisterReceiver(screenOff) }
         card?.destroy()
         card = null
+        pill?.destroy()
+        pill = null
         super.onDestroy()
     }
 
@@ -102,6 +113,12 @@ class ButtonService : AccessibilityService() {
         }
         // The last minute of the sleep timer: any button means "still watching".
         // A fresh press only: a key already held down when the warning came belongs to the app below.
+        // The kitchen timer rang: any button puts the card away.
+        if (showing == Showing.ALARM && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
+            swallow = event.keyCode
+            hide()
+            return true
+        }
         if (showing == Showing.SLEEP_WARNING && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
             graph.sleepTimer.cancel()
             swallow = event.keyCode
@@ -162,6 +179,48 @@ class ButtonService : AccessibilityService() {
         }
     }
 
+    /** The countdown in the corner while the kitchen timer runs; at the end a card and a few beeps. */
+    private suspend fun watchKitchenTimer() {
+        val timer = graph.kitchenTimer
+        timer.endsAt.collectLatest { end ->
+            pill?.hide()
+            if (end == null) return@collectLatest
+            pill?.show { TimerPill(end) }
+            val left = end - SystemClock.elapsedRealtime()
+            if (left > 0) delay(left)
+            pill?.hide()
+            val minutes = timer.minutes
+            // Last: clearing the timer ends this very block.
+            timer.cancel()
+            show(
+                Showing.ALARM,
+                getString(R.string.timer_title),
+                getString(R.string.timer_done, minutes),
+                getString(R.string.timer_done_hint),
+                Palette.Warm,
+                hideAfter = ALARM_MS,
+            )
+            scope?.launch { beep() }
+        }
+    }
+
+    /** Three short beeps, three times, while the card is up. Through the media volume: the TV may have no other. */
+    private suspend fun beep() {
+        val tone = runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90) }.getOrNull() ?: return
+        try {
+            repeat(3) { round ->
+                if (showing != Showing.ALARM) return
+                repeat(3) {
+                    tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 180)
+                    delay(320)
+                }
+                if (round < 2) delay(BEEP_PAUSE_MS)
+            }
+        } finally {
+            tone.release()
+        }
+    }
+
     /** Every half minute while the screen is on, when reminders are turned on. */
     private suspend fun watchReminders() {
         graph.settings.flow.map { it.calendarReminders }.distinctUntilChanged().collectLatest { on ->
@@ -177,7 +236,7 @@ class ButtonService : AccessibilityService() {
                             refreshJob = launch { quietly { graph.calendar.refresh(AppLocale.effectiveLanguage(this@ButtonService)) } }
                         }
                         // The sleep timer's warning keeps the corner; reminders wait for it to go.
-                        if (showing != Showing.SLEEP_WARNING) quietly { remind() }
+                        if (showing != Showing.SLEEP_WARNING && showing != Showing.ALARM) quietly { remind() }
                     }
                     delay(CHECK_MS)
                 }
@@ -225,7 +284,11 @@ class ButtonService : AccessibilityService() {
     ) {
         val card = card ?: return
         hideJob?.cancel()
-        val icon = if (kind == Showing.REMINDER) Icons.Outlined.Event else Icons.Outlined.Bedtime
+        val icon = when (kind) {
+            Showing.REMINDER -> Icons.Outlined.Event
+            Showing.ALARM -> Icons.Outlined.Timer
+            else -> Icons.Outlined.Bedtime
+        }
         card.show { OverlayMessage(icon, title, text, accent, hint) }
         showing = if (card.showing) kind else Showing.NONE
         if (hideAfter != null && showing != Showing.NONE) {
@@ -258,14 +321,20 @@ class ButtonService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    private enum class Showing { NONE, INFO, REMINDER, SLEEP_WARNING }
+    private enum class Showing { NONE, INFO, REMINDER, SLEEP_WARNING, ALARM }
 
-    private companion object {
-        val POWER_KEYS = setOf(KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER, KeyEvent.KEYCODE_SLEEP, KeyEvent.KEYCODE_WAKEUP)
-        const val TICK_MS = 5_000L
-        const val CHECK_MS = 30_000L
-        const val REFRESH_MS = 15 * 60_000L
-        const val REMINDER_MS = 20_000L
-        const val INFO_MS = 3_000L
+    companion object {
+        /** The running service, for the phone remote's Back and Home. Main thread only. */
+        var current: ButtonService? = null
+            private set
+
+        private val POWER_KEYS = setOf(KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER, KeyEvent.KEYCODE_SLEEP, KeyEvent.KEYCODE_WAKEUP)
+        private const val TICK_MS = 5_000L
+        private const val CHECK_MS = 30_000L
+        private const val REFRESH_MS = 15 * 60_000L
+        private const val REMINDER_MS = 20_000L
+        private const val INFO_MS = 3_000L
+        private const val ALARM_MS = 60_000L
+        private const val BEEP_PAUSE_MS = 15_000L
     }
 }

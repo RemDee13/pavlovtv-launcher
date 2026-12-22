@@ -93,7 +93,7 @@ class InputsRepository(private val context: Context, private val scope: Coroutin
         ((serviceInfo?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM) != 0
 
     /** Opens [source] in the TV app; falls back to the TV's own input picker. */
-    fun open(activity: Activity, source: TvSource): Boolean {
+    fun open(activity: Context, source: TvSource): Boolean {
         // The MIME type matters: without it some TVs hand the link to a browser instead of the TV app.
         val intent = if (source.kind == InputKind.TUNER) {
             Intent(Intent.ACTION_VIEW).setDataAndType(TvContract.buildChannelsUriForInput(source.id), TvContract.Channels.CONTENT_TYPE)
@@ -112,7 +112,7 @@ class InputsRepository(private val context: Context, private val scope: Coroutin
         context.packageManager.resolveActivity(Intent(ACTION_VIEW_INPUTS), 0) != null
     }.getOrDefault(false)
 
-    private fun start(activity: Activity, intent: Intent): Boolean =
+    private fun start(activity: Context, intent: Intent): Boolean =
         runCatching { activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     private companion object {

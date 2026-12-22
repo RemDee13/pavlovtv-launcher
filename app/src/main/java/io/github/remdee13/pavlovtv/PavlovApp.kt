@@ -23,6 +23,12 @@ import io.github.remdee13.pavlovtv.data.WeatherRepository
 import io.github.remdee13.pavlovtv.update.UpdateRepository
 import io.github.remdee13.pavlovtv.buttons.ButtonHub
 import io.github.remdee13.pavlovtv.buttons.SleepTimer
+import io.github.remdee13.pavlovtv.buttons.KitchenTimer
+import io.github.remdee13.pavlovtv.data.GuestWifiStore
+import io.github.remdee13.pavlovtv.data.RadioPlayer
+import io.github.remdee13.pavlovtv.data.RadioRepository
+import io.github.remdee13.pavlovtv.data.ScreenTimeRepository
+import io.github.remdee13.pavlovtv.net.PhoneRemote
 import io.github.remdee13.pavlovtv.wallpaper.ImageFeeds
 import io.github.remdee13.pavlovtv.wallpaper.PhotoLibrary
 import io.github.remdee13.pavlovtv.wallpaper.WallpaperRepository
@@ -76,7 +82,13 @@ class Graph(app: Application) {
     val updates = UpdateRepository(app, http, scope)
     val buttons = ButtonHub()
     val sleepTimer = SleepTimer()
+    val kitchenTimer = KitchenTimer()
     val pinGate = PinGate()
+    val guestWifi = GuestWifiStore(app)
+    val radio = RadioRepository(http)
+    val radioPlayer by lazy { RadioPlayer(app) }
+    val screenTime = ScreenTimeRepository(app)
+    val phoneRemote by lazy { PhoneRemote(app, this, scope) }
 }
 
 val Context.graph: Graph get() = (applicationContext as PavlovApp).graph

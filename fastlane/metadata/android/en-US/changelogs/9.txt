@@ -1,0 +1,9 @@
+• Phone as a remote: buttons, typing into the TV, apps, timer and notes
+• Voice commands: "HDMI 2", "timer 10 minutes", "weather", "radio jazz"
+• Kitchen timer over any app, with a beep at the end
+• Wi-Fi QR code for guests
+• Notes and shopping list
+• Morning summary (off by default)
+• Profiles with their own apps, wallpaper and news
+• Screen time for the last 7 days
+• Internet radio, also with the screensaver

@@ -24,6 +24,10 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Screen time: Android asks the user to grant "Usage access" in its settings; nothing works without that. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <queries>
         <provider android:authorities="android.media.tv" />
@@ -78,6 +82,20 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/button_service" />
+        </service>
+
+        <!-- Off until the user turns it on: text typed on the phone goes into the TV's focused text field. -->
+        <service
+            android:name=".buttons.TypingService"
+            android:exported="true"
+            android:label="@string/typing_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/typing_service" />
         </service>
 
         <receiver

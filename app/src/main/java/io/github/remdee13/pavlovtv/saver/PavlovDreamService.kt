@@ -79,7 +79,8 @@ class PavlovDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
                         if (settings.screensaver.showRates) settings.rateIds.take(LauncherSettings.HOME_RATES) else emptyList(),
                     )
                     val agenda = rememberSaverAgenda(graph, settings)
-                    if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates, agenda)
+                    val radio by graph.radioPlayer.state.collectAsState()
+                    if (slides.isNotEmpty()) Screensaver(slides, settings, weather, rates, agenda, nowPlaying = (radio as? io.github.remdee13.pavlovtv.data.RadioState.Playing)?.station?.name)
                 }
             }
         }

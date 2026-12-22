@@ -9,6 +9,8 @@
 <li>Voice search, your own remote buttons, HDMI and AV switching</li>
 <li>A sleep timer, quick settings, links from your phone that open on the TV</li>
 <li>A parental PIN for chosen apps</li>
+<li>Your phone as a remote with typing, voice commands, a kitchen timer, notes, guest Wi-Fi QR code</li>
+<li>Profiles, a morning summary, screen time and internet radio</li>
 <li>Liquid Glass, Dark glass or Solid style; seven languages</li>
 </ul>
-<p>PavlovTV talks only to the services you turn on. Remote buttons over other apps, reminders and the sleep timer use an optional accessibility service that sees key presses only and reads no screen content.</p>
+<p>PavlovTV talks only to the services you turn on. Remote buttons over other apps, reminders and the timers use an optional accessibility service that sees key presses only and reads no screen content. Typing from the phone uses a second, separate optional service that only puts your text into the selected field.</p>

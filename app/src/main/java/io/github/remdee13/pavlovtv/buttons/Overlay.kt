@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,7 +46,11 @@ import io.github.remdee13.pavlovtv.ui.theme.Type
  * service (an accessibility overlay needs no other permission); it never takes focus or touches,
  * so the remote keeps driving the app below. Main thread only.
  */
-class OverlayCard(private val service: AccessibilityService) : LifecycleOwner, SavedStateRegistryOwner {
+class OverlayCard(
+    private val service: AccessibilityService,
+    /** The top right corner by default; the kitchen timer sits top left, out of the cards' way. */
+    private val corner: Int = Gravity.TOP or Gravity.END,
+) : LifecycleOwner, SavedStateRegistryOwner {
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedState = SavedStateRegistryController.create(this)
     private var view: ComposeView? = null
@@ -73,7 +81,7 @@ class OverlayCard(private val service: AccessibilityService) : LifecycleOwner, S
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
+            gravity = corner
             x = (40 * density).toInt()
             y = (32 * density).toInt()
         }
@@ -115,5 +123,30 @@ fun OverlayMessage(icon: ImageVector, title: String, text: String, accent: Color
             Text(text, style = Type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (hint != null) Text(hint, style = Type.small, color = Palette.TextTertiary, maxLines = 2)
         }
+    }
+}
+
+/** The kitchen timer while it runs: a small pill with the time left, ticking every second. */
+@Composable
+fun TimerPill(endsAt: Long) {
+    val left by produceState(0L, endsAt) {
+        while (true) {
+            val ms = (endsAt - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0)
+            value = (ms + 999) / 1000
+            if (ms <= 0) break
+            kotlinx.coroutines.delay(ms % 1000 + 5)
+        }
+    }
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .background(Palette.SolidSheet.copy(alpha = 0.9f), shape)
+            .border(1.dp, Palette.SolidStroke, shape)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Timer, contentDescription = null, tint = Palette.Warm, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(KitchenTimer.clock(left), style = Type.title.copy(fontWeight = FontWeight.SemiBold))
     }
 }

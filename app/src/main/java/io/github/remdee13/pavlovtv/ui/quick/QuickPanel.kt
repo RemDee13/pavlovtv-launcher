@@ -14,6 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Radio
+import androidx.compose.material.icons.outlined.SettingsRemote
 import androidx.compose.material.icons.outlined.Input
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Settings
@@ -34,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.buttons.SleepTimer
+import io.github.remdee13.pavlovtv.buttons.KitchenTimer
 import io.github.remdee13.pavlovtv.graph
 import io.github.remdee13.pavlovtv.ui.components.GlassButton
 import io.github.remdee13.pavlovtv.ui.components.GlassPanel
@@ -59,6 +66,13 @@ class QuickActions(
     val openLauncherSettings: () -> Unit,
     val sendFromPhone: () -> Unit,
     val openAccessibility: () -> Unit,
+    val openRemote: () -> Unit,
+    val openNotes: () -> Unit,
+    val openRadio: () -> Unit,
+    val openScreenTime: () -> Unit,
+    val openWifi: () -> Unit,
+    /** Null while the TV has a single profile. */
+    val openProfiles: (() -> Unit)?,
 )
 
 /**
@@ -68,10 +82,12 @@ class QuickActions(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun QuickPanel(use24h: Boolean, onBack: () -> Unit, actions: QuickActions) {
+fun QuickPanel(use24h: Boolean, onBack: () -> Unit, actions: QuickActions, profileName: String? = null) {
     val context = LocalContext.current
     val timer = context.graph.sleepTimer
     val endsAt by timer.endsAt.collectAsState()
+    val kitchen = context.graph.kitchenTimer
+    val kitchenEnd by kitchen.endsAt.collectAsState()
     // Seconds matter only in the last minute; a coarse tick keeps "in 28 min" current.
     val now by rememberNow(15_000L)
     val canSleep = SleepTimer.supported && rememberServiceEnabled()
@@ -122,6 +138,26 @@ fun QuickPanel(use24h: Boolean, onBack: () -> Unit, actions: QuickActions) {
                     }
                 }
 
+                item { PageHeader(stringResource(R.string.timer_title)) }
+                item {
+                    val text = if (kitchenEnd == null) {
+                        stringResource(R.string.sleep_off)
+                    } else {
+                        // The quick panel ticks every 15 s: enough for "about how long".
+                        stringResource(R.string.timer_left, KitchenTimer.clock(kitchen.secondsLeft() ?: 0L))
+                    }
+                    Text(text, style = Type.body, color = if (kitchenEnd != null) Palette.Warm else Palette.TextSecondary, modifier = Modifier.padding(start = 6.dp))
+                }
+                item {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (kitchenEnd != null) GlassButton(stringResource(R.string.sleep_choice_off), { kitchen.cancel() }, accent = true)
+                        KitchenTimer.STEPS.forEach { minutes ->
+                            GlassButton(stringResource(R.string.sleep_choice, minutes), { kitchen.set(minutes) })
+                        }
+                    }
+                }
+                if (!canSleep && SleepTimer.supported) item { Hint(stringResource(R.string.timer_needs_service)) }
+
                 item { PageHeader(stringResource(R.string.quick_tv)) }
                 item { SettingRow(stringResource(R.string.quick_network), actions.openNetwork, icon = Icons.Outlined.Wifi, focusRequester = if (!canSleep && !SleepTimer.supported) first else null) }
                 item { SettingRow(stringResource(R.string.quick_accessories), actions.openAccessories, icon = Icons.Outlined.Bluetooth) }
@@ -130,7 +166,15 @@ fun QuickPanel(use24h: Boolean, onBack: () -> Unit, actions: QuickActions) {
                 item { SettingRow(stringResource(R.string.action_system_settings), actions.openSystemSettings, icon = Icons.Outlined.Settings) }
 
                 item { PageHeader(stringResource(R.string.app_name)) }
+                actions.openProfiles?.let { open ->
+                    item { SettingRow(stringResource(R.string.profiles_current, profileName.orEmpty()), open, icon = Icons.Outlined.People) }
+                }
+                item { SettingRow(stringResource(R.string.remote_title), actions.openRemote, subtitle = stringResource(R.string.remote_short), icon = Icons.Outlined.SettingsRemote) }
                 item { SettingRow(stringResource(R.string.send_title), actions.sendFromPhone, subtitle = stringResource(R.string.send_hint), icon = Icons.Outlined.PhoneAndroid) }
+                item { SettingRow(stringResource(R.string.radio_title), actions.openRadio, icon = Icons.Outlined.Radio) }
+                item { SettingRow(stringResource(R.string.notes_title), actions.openNotes, icon = Icons.Outlined.Checklist) }
+                item { SettingRow(stringResource(R.string.wifi_title), actions.openWifi, subtitle = stringResource(R.string.wifi_short), icon = Icons.Outlined.QrCode2) }
+                item { SettingRow(stringResource(R.string.screentime_title), actions.openScreenTime, icon = Icons.Outlined.HourglassBottom) }
                 item { SettingRow(stringResource(R.string.action_launcher_settings), actions.openLauncherSettings, icon = Icons.Outlined.Tune) }
             }
         }

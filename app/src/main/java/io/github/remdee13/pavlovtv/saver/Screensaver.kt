@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -108,6 +109,8 @@ fun Screensaver(
     rates: List<Pair<String, RateSeries?>> = emptyList(),
     agenda: String? = null,
     modifier: Modifier = Modifier,
+    /** The radio station playing, if any. */
+    nowPlaying: String? = null,
 ) {
     val c = settings.screensaver
     val intervalMs = c.intervalSec * 1000L
@@ -149,6 +152,13 @@ fun Screensaver(
         // Shift the overlay a little with every slide so nothing burns into the panel.
         val shift = (index % 4) * 6
         Column(Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 44.dp).offset(x = shift.dp, y = (-shift).dp)) {
+        if (nowPlaying != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                Icon(Icons.Outlined.Radio, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(nowPlaying, style = Type.date.copy(fontSize = 20.sp), color = Palette.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 900.dp))
+            }
+        }
         // Today's next events and holidays, above the clock.
         if (agenda != null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {

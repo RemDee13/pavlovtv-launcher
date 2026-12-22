@@ -67,9 +67,14 @@ object RemoteButtons {
     }
 
     /** The accessibility service is on, so buttons work over other apps too. */
-    fun serviceEnabled(context: Context): Boolean {
+    fun serviceEnabled(context: Context): Boolean = enabled(context, ButtonService::class.java)
+
+    /** "Typing from the phone" is turned on. */
+    fun typingEnabled(context: Context): Boolean = enabled(context, TypingService::class.java)
+
+    private fun enabled(context: Context, service: Class<*>): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        val ours = ComponentName(context, ButtonService::class.java)
+        val ours = ComponentName(context, service)
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == ours }
     }
 }
@@ -132,6 +137,17 @@ class ButtonHub {
             pendingAt = SystemClock.elapsedRealtime()
         }
     }
+
+    private val _searches = MutableSharedFlow<String>(extraBufferCapacity = 2)
+    /** Words sent from the phone remote, for PavlovTV's search. */
+    val searches: SharedFlow<String> = _searches
+    private var pendingSearch: String? = null
+
+    fun search(words: String) {
+        if (_searches.subscriptionCount.value > 0) _searches.tryEmit(words) else pendingSearch = words
+    }
+
+    fun takePendingSearch(): String? = pendingSearch.also { pendingSearch = null }
 
     /** A press made just before the home screen appeared; a stale one is dropped. */
     fun takePending(): RemoteAction? {
