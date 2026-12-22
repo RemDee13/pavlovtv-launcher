@@ -44,6 +44,8 @@ class PavlovApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         graph = Graph(this)
+        // The phone remote works from the moment the TV is on, without opening anything.
+        graph.phoneRemote.resume()
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

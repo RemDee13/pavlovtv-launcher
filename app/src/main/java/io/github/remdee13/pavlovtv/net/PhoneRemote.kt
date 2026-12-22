@@ -2,13 +2,15 @@ package io.github.remdee13.pavlovtv.net
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
-import android.content.IntentFilter
-import android.content.BroadcastReceiver
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
 import android.view.KeyEvent
@@ -41,56 +43,114 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 /**
- * The phone as a remote: power, Back, Home, play/pause, volume, typing into the TV's text fields,
- * the kitchen timer, the notes, the daily reminders and the favorite apps, on one page opened from
- * a QR code. The page itself is res/raw/phone_remote.html; [page] puts its texts in.
+ * The phone as a remote: arrows, OK, Back, Home, power, volume and playback, typing into the TV's
+ * text fields, the kitchen timer, the notes, the daily reminders and the favorite apps, on one page.
+ * The page itself is res/raw/phone_remote.html; [page] puts its texts in.
  *
- * Unlike the other phone pages it keeps working after its screen on the TV is closed, because it is
- * meant for use over other apps. It still ends on its own: half an hour after the last thing the
- * phone sent, when the TV goes to standby, or with "Stop" on the TV. Apps under the parental lock
- * are neither listed nor opened, and links one of them would take are refused: those need the PIN
- * on the TV.
+ * Unlike the other phone pages it is there to stay: once the user has opened its QR code it runs
+ * whenever the TV does, always at the same address ([PhoneRemoteStore], [LanName]), so a phone can
+ * keep it on its home screen like an app. It ends with "Turn off" on the TV; "New link" locks out
+ * the phones that had the old one. Apps under the parental lock are neither listed nor opened, and
+ * links one of them would take are refused: those need the PIN on the TV.
+ *
+ * Buttons go through [TvRemote] once the user has paired it. Before that, or on a TV without
+ * Google's remote service, [ButtonService] and the media keys do what Android lets them.
  */
 class PhoneRemote(private val context: Context, private val graph: Graph, private val scope: CoroutineScope) {
-    private var server: LanServer? = null
+    private val store = PhoneRemoteStore(context)
+    private val tv = TvRemote(File(context.noBackupFilesDir, "tvremote"), scope)
+    @Volatile private var server: LanServer? = null
+    private var name: LanName? = null
+    private var starting: Job? = null
     private var idle: Job? = null
-    /** App pictures for the phone, as data URIs, while the page runs; by key and cover version. */
+    private var release: Job? = null
+    /** App pictures for the phone, as data URIs, while it is in use; by key and cover version. */
     private val art = mutableMapOf<String, Art?>()
 
     private class Art(val uri: String, val wide: Boolean)
+
+    private val _running = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = _running
     private val _address = MutableStateFlow<String?>(null)
-    /** The page's address while it runs, for the QR code. */
+    /** The page's address for the QR code, or null without a network. */
     val address: StateFlow<String?> = _address
 
-    /** Standby ends the page even when the buttons service, which also watches for it, is off. */
-    private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, intent: Intent) = stop()
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = moved()
+        override fun onLost(network: Network) = moved()
     }
 
-    /** Starts the page if it is not running yet. Null without a network. Main thread. */
-    fun start(): String? {
-        _address.value?.let {
-            touch()
-            return it
-        }
-        val lan = LanServer(MAX_BODY) { request -> handle(request) }
-        val url = runCatching { lan.start(scope) }.getOrNull() ?: return null
+    /** When the app starts, and so when the TV does: carries on if the user has it on. */
+    fun resume() {
+        if (store.enabled) start()
+    }
+
+    /** Turns the remote on, for good. Main thread. */
+    fun start() {
+        store.enabled = true
+        if (_running.value) return
+        _running.value = true
+        val lan = LanServer(MAX_BODY, LanServer.Permanent(store.token, PORT)) { request -> handle(request) }
         server = lan
-        _address.value = url
-        runCatching { context.registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF)) }
-        touch()
-        return url
+        starting = scope.launch(Dispatchers.IO) {
+            // Right after an update the old copy may hold the port for a moment.
+            while (!lan.listen(scope)) delay(RETRY_MS)
+            // Turned off or given a new address at that very moment.
+            if (server !== lan) lan.stop()
+        }
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        if (runCatching { connectivity?.registerDefaultNetworkCallback(network) }.isFailure) moved()
+        moved()
     }
 
+    /** Turns the remote off until the user opens it on the TV again. */
     fun stop() {
-        idle?.cancel()
-        idle = null
-        if (server != null) runCatching { context.unregisterReceiver(screenOff) }
+        store.enabled = false
+        halt()
+    }
+
+    /** A new address. The phones that have the old one can no longer control the TV. */
+    fun renew() {
+        halt()
+        store.renew()
+        start()
+    }
+
+    private fun halt() {
+        if (!_running.value) return
+        _running.value = false
+        runCatching { context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(network) }
+        starting?.cancel()
         server?.stop()
         server = null
+        name?.stop()
+        name = null
         _address.value = null
+        rest()
+    }
+
+    /** The TV joined a network, left it, or got another address. */
+    private fun moved() {
+        scope.launch(Dispatchers.Main) {
+            if (!_running.value) return@launch
+            val lan = withContext(Dispatchers.IO) { LanServer.localAddress() }
+            val url = lan?.let { "http://${it.hostAddress}:$PORT/${store.token}" }
+            if (!_running.value || (url == _address.value && name != null)) return@launch
+            _address.value = url
+            name?.stop()
+            name = lan?.let { LanName(context, store.name).apply { start(scope, it) } }
+        }
+    }
+
+    /** Nobody has used the phone for a while: keep only the page itself. */
+    private fun rest() {
+        idle?.cancel()
+        idle = null
+        // Hanging up an encrypted link sends a goodbye, which Android forbids on the main thread.
+        scope.launch(Dispatchers.IO) { tv.close() }
         art.clear()
     }
 
@@ -98,7 +158,7 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         idle?.cancel()
         idle = scope.launch {
             delay(IDLE_MS)
-            withContext(Dispatchers.Main) { stop() }
+            withContext(Dispatchers.Main) { rest() }
         }
     }
 
@@ -107,13 +167,30 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         val body = request.body.toString(Charsets.UTF_8).trim()
         return withContext(Dispatchers.Main) {
             when {
-                request.method == "GET" && request.path == "" -> Response.html(page())
+                // Kept by the phone, so the remote opens even while the TV is off, and waits for it.
+                // The page itself notices a newer version of PavlovTV and loads again.
+                request.method == "GET" && request.path == "" -> Response.html(page(), keepSeconds = PAGE_KEEP_S)
+                request.method == "GET" && request.path == "state" -> Response.json(state().toString())
+                request.method == "GET" && request.path == "manifest.json" -> Response.json(manifest().toString())
+                request.method == "GET" && request.path in ICONS -> icon(ICONS.getValue(request.path))
                 request.method == "GET" && request.path == "apps" -> Response.json(apps().toString())
                 request.method == "GET" && request.path == "timer" -> Response.json(timerState().toString())
                 request.method == "GET" && request.path == "notes" -> Response.json(notes(graph.settings.current).toString())
                 request.method == "GET" && request.path == "daily" -> Response.json(daily(graph.settings.current).toString())
                 request.method != "POST" -> Response.text(404, "not found")
                 request.path == "key" -> answer(key(body))
+                request.path == "pair" -> answer(if (tv.beginPairing()) Outcome.OK else Outcome.NO_CODE)
+                request.path == "pair-code" -> answer(
+                    when (tv.finishPairing(body)) {
+                        TvRemote.Pairing.DONE -> Outcome.OK
+                        TvRemote.Pairing.WRONG_CODE -> Outcome.WRONG_CODE
+                        TvRemote.Pairing.FAILED -> Outcome.NO_CODE
+                    },
+                )
+                request.path == "pair-cancel" -> {
+                    tv.cancelPairing()
+                    answer(Outcome.OK)
+                }
                 request.path == "type" -> answer(type(body))
                 request.path == "enter" -> answer(enter())
                 request.path == "youtube" -> answer(youtube(body))
@@ -159,6 +236,9 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         NEEDS_TYPING(R.string.remote_needs_typing),
         NO_FIELD(R.string.remote_no_field),
         LOCKED(R.string.remote_locked),
+        NEEDS_PAIRING(R.string.remote_needs_pairing),
+        WRONG_CODE(R.string.remote_wrong_code),
+        NO_CODE(R.string.remote_no_code),
         FAILED(R.string.remote_failed),
     }
 
@@ -169,7 +249,51 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         return Response.json(JsonObject(fields).toString())
     }
 
-    private fun key(name: String): Outcome {
+    /** What the page needs to know every few seconds; asking also tells it the TV is there. */
+    private suspend fun state(): JsonObject {
+        val link = tv.link()
+        scope.launch { tv.warmUp() }
+        val arrows = when {
+            link == TvRemote.Link.PAIRED || (dpad && ButtonService.current != null) -> "ready"
+            link == TvRemote.Link.UNPAIRED -> "pair"
+            else -> "none"
+        }
+        return JsonObject(
+            mapOf(
+                "v" to JsonPrimitive(version()),
+                "arrows" to JsonPrimitive(arrows),
+                "awake" to JsonPrimitive(awake()),
+                "inputs" to JsonPrimitive(graph.inputs.hasPicker()),
+            ),
+        )
+    }
+
+    private fun awake() = context.getSystemService(PowerManager::class.java)?.isInteractive != false
+
+    private suspend fun key(name: String): Outcome {
+        // A reminder or a timer on the TV waits for "any button": this one counts.
+        if (name != "power" && name != "ok-up" && ButtonService.current?.answerCard() == true) return Outcome.OK
+        if (name == "input") return if (graph.inputs.openPicker(context)) Outcome.OK else Outcome.FAILED
+        KEYS[name]?.let { code ->
+            val press = when (name) {
+                "ok-down" -> TvRemote.Press.DOWN
+                "ok-up" -> TvRemote.Press.UP
+                else -> TvRemote.Press.SHORT
+            }
+            val done = tv.press(code, press)
+            release?.cancel()
+            // The phone may lose the network with OK held down: the TV must not hold it forever.
+            if (done && press == TvRemote.Press.DOWN) release = scope.launch {
+                delay(MAX_HOLD_MS)
+                tv.press(code, TvRemote.Press.UP)
+            }
+            if (done) return Outcome.OK
+        }
+        return keyWithoutTv(name)
+    }
+
+    /** What Android lets an app do on its own, without the TV's remote service. */
+    private fun keyWithoutTv(name: String): Outcome {
         val audio = context.getSystemService(AudioManager::class.java) ?: return Outcome.FAILED
         fun media(code: Int): Outcome {
             val time = SystemClock.uptimeMillis()
@@ -191,20 +315,18 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
             "playpause" -> media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             "rewind" -> media(KeyEvent.KEYCODE_MEDIA_REWIND)
             "forward" -> media(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
-            "previous" -> media(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            "next" -> media(KeyEvent.KEYCODE_MEDIA_NEXT)
             "volup" -> volume(AudioManager.ADJUST_RAISE)
             "voldown" -> volume(AudioManager.ADJUST_LOWER)
             "mute" -> volume(AudioManager.ADJUST_TOGGLE_MUTE)
-            // Standby, as a short press of the power button. Waking the TV again is beyond any app:
-            // in standby it stops this page too.
+            // Standby, as a short press of the power button.
             "power" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) else Outcome.FAILED
-            // Arrows and OK through the service exist from Android 13 only.
-            "up" -> if (dpad) global(GLOBAL_ACTION_DPAD_UP) else Outcome.FAILED
-            "down" -> if (dpad) global(GLOBAL_ACTION_DPAD_DOWN) else Outcome.FAILED
-            "left" -> if (dpad) global(GLOBAL_ACTION_DPAD_LEFT) else Outcome.FAILED
-            "right" -> if (dpad) global(GLOBAL_ACTION_DPAD_RIGHT) else Outcome.FAILED
-            "ok" -> if (dpad) global(GLOBAL_ACTION_DPAD_CENTER) else Outcome.FAILED
+            // Arrows and OK through the service exist from Android 13 only, and without holding.
+            "up" -> if (dpad) global(GLOBAL_ACTION_DPAD_UP) else Outcome.NEEDS_PAIRING
+            "down" -> if (dpad) global(GLOBAL_ACTION_DPAD_DOWN) else Outcome.NEEDS_PAIRING
+            "left" -> if (dpad) global(GLOBAL_ACTION_DPAD_LEFT) else Outcome.NEEDS_PAIRING
+            "right" -> if (dpad) global(GLOBAL_ACTION_DPAD_RIGHT) else Outcome.NEEDS_PAIRING
+            "ok", "ok-down" -> if (dpad) global(GLOBAL_ACTION_DPAD_CENTER) else Outcome.NEEDS_PAIRING
+            "ok-up" -> Outcome.OK
             else -> Outcome.FAILED
         }
     }
@@ -355,21 +477,69 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
 
     private val dpad: Boolean get() = Build.VERSION.SDK_INT >= 33
 
-    /** The page from res/raw with its texts and this TV's buttons put in. */
+    /** Changes with every install and language: a phone with an older page loads it again. */
+    private fun version(): String {
+        val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrDefault(0L)
+        return installed.toString(36) + "-" + AppLocale.effectiveLanguage(context)
+    }
+
+    /** The page from res/raw with its texts and address put in. */
     private fun page(): String {
         val c = localized()
         val texts = TEXTS.mapValues { (_, id) -> JsonPrimitive(c.getString(id)) } +
             ("lang" to JsonPrimitive(AppLocale.effectiveLanguage(context)))
-        val data = "const T=${JsonObject(texts)},DPAD=$dpad,STEPS=${KitchenTimer.STEPS};"
+        val home = "http://${store.name}.local:$PORT/${store.token}"
+        val data = "const T=${JsonObject(texts)},V=${JsonPrimitive(version())},HOME=${JsonPrimitive(home)},STEPS=${KitchenTimer.STEPS};"
         val template = context.resources.openRawResource(R.raw.phone_remote).use { it.readBytes().toString(Charsets.UTF_8) }
-        return template.replace("/*DATA*/", data)
+        return template.replace("/*DATA*/", data).replace("{{base}}", "/${store.token}").replace("{{title}}", LanServer.esc(c.getString(R.string.remote_app_name)))
     }
+
+    /** Tells the phone's browser how to put the page on the home screen as an app of its own. */
+    private fun manifest(): JsonObject {
+        val base = "/${store.token}"
+        val c = localized()
+        fun picture(file: String, size: Int, purpose: String) = JsonObject(
+            mapOf(
+                "src" to JsonPrimitive("$base/$file"),
+                "sizes" to JsonPrimitive("${size}x$size"),
+                "type" to JsonPrimitive("image/png"),
+                "purpose" to JsonPrimitive(purpose),
+            ),
+        )
+        return JsonObject(
+            mapOf(
+                "name" to JsonPrimitive(c.getString(R.string.remote_page_title)),
+                "short_name" to JsonPrimitive(c.getString(R.string.remote_app_name)),
+                "start_url" to JsonPrimitive(base),
+                "scope" to JsonPrimitive(base),
+                "display" to JsonPrimitive("standalone"),
+                "orientation" to JsonPrimitive("portrait"),
+                "background_color" to JsonPrimitive("#0A1222"),
+                "theme_color" to JsonPrimitive("#0A1222"),
+                "icons" to JsonArray(
+                    listOf(
+                        picture("icon-192.png", 192, "any"),
+                        picture("icon-512.png", 512, "any"),
+                        picture("icon-512.png", 512, "maskable"),
+                    ),
+                ),
+            ),
+        )
+    }
+
+    private fun icon(resource: Int) =
+        Response(200, "image/png", context.resources.openRawResource(resource).use { it.readBytes() }, keepSeconds = ICON_KEEP_S)
 
     private companion object {
         const val MAX_BODY = 8 * 1024
         const val MAX_TEXT = 500
         const val MAX_NOTE_BODY = 4000
-        const val IDLE_MS = 30 * 60_000L
+        const val PORT = 8766
+        const val RETRY_MS = 3_000L
+        const val IDLE_MS = 5 * 60_000L
+        const val MAX_HOLD_MS = 5_000L
+        const val PAGE_KEEP_S = 365 * 24 * 3600
+        const val ICON_KEEP_S = 24 * 3600
         const val DEFAULT_APPS = 8
         const val BANNER_W = 320
         const val BANNER_H = 180
@@ -381,10 +551,50 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         const val GLOBAL_ACTION_DPAD_RIGHT = 19
         const val GLOBAL_ACTION_DPAD_CENTER = 20
 
+        /** The page's buttons as remote keys. */
+        val KEYS = mapOf(
+            "up" to KeyEvent.KEYCODE_DPAD_UP,
+            "down" to KeyEvent.KEYCODE_DPAD_DOWN,
+            "left" to KeyEvent.KEYCODE_DPAD_LEFT,
+            "right" to KeyEvent.KEYCODE_DPAD_RIGHT,
+            "ok" to KeyEvent.KEYCODE_DPAD_CENTER,
+            "ok-down" to KeyEvent.KEYCODE_DPAD_CENTER,
+            "ok-up" to KeyEvent.KEYCODE_DPAD_CENTER,
+            "back" to KeyEvent.KEYCODE_BACK,
+            "home" to KeyEvent.KEYCODE_HOME,
+            "volup" to KeyEvent.KEYCODE_VOLUME_UP,
+            "voldown" to KeyEvent.KEYCODE_VOLUME_DOWN,
+            "mute" to KeyEvent.KEYCODE_VOLUME_MUTE,
+            "playpause" to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            "rewind" to KeyEvent.KEYCODE_MEDIA_REWIND,
+            "forward" to KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+            "power" to KeyEvent.KEYCODE_POWER,
+        )
+
+        val ICONS = mapOf(
+            "icon-180.png" to R.raw.remote_icon_180,
+            "icon-192.png" to R.raw.remote_icon_192,
+            "icon-512.png" to R.raw.remote_icon_512,
+        )
+
         /** Texts the page needs, by the name it uses. */
         val TEXTS = mapOf(
             "title" to R.string.remote_page_title,
             "offline" to R.string.remote_offline,
+            "waiting" to R.string.remote_waiting,
+            "gone" to R.string.remote_gone,
+            "no_arrows" to R.string.remote_no_arrows,
+            "pair_title" to R.string.remote_pair_title,
+            "pair_text" to R.string.remote_pair_text,
+            "pair_show" to R.string.remote_pair_show,
+            "pair_code" to R.string.remote_pair_code,
+            "pair_done" to R.string.remote_pair_done,
+            "pair_again" to R.string.remote_pair_again,
+            "add_title" to R.string.remote_add_title,
+            "add_iphone" to R.string.remote_add_iphone,
+            "add_android" to R.string.remote_add_android,
+            "add_done" to R.string.action_done,
+            "power_on" to R.string.remote_power_on,
             "back" to R.string.remote_back,
             "home" to R.string.remote_home,
             "ok" to R.string.remote_ok,
@@ -398,8 +608,7 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
             "playpause" to R.string.remote_play,
             "rewind" to R.string.remote_rewind,
             "forward" to R.string.remote_forward,
-            "previous" to R.string.remote_previous,
-            "next" to R.string.remote_next,
+            "input" to R.string.remote_input,
             "power" to R.string.remote_power,
             "power_confirm" to R.string.remote_power_confirm,
             "power_done" to R.string.remote_power_done,

@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.8.2:** your own covers for app tiles, from your phone or your favorite pictures. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.8.2)
+> **New in 0.9.0:** the phone remote has real arrows and OK, a link that never changes, and its own icon on your phone's home screen. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.9.0)
 
 <br>
 
@@ -198,7 +198,7 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
     <td valign="top">
       <img src="./assets/readme/icons/phoneremote.svg" width="48" alt="Phone remote icon"><br>
       <b>Your phone as a remote</b><br>
-      Power, Back, Home, pause and volume, typing into the TV's search fields, your favorite apps. Works over YouTube or any app.
+      Arrows, OK, volume, pause and power in any app, typing into search fields, your favorite apps. Keep it on your phone's home screen: it's ready when the TV is on.
     </td>
     <td valign="top">
       <img src="./assets/readme/icons/voicecmd.svg" width="48" alt="Voice commands icon"><br>
@@ -421,14 +421,14 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 | Photos, links and settings backups from your phone | A small web page served by the TV itself, on your Wi-Fi only, behind a random address in the QR code | While that screen is open (links to open on the TV: up to 15 minutes after the last one) |
 | New versions | [GitHub Releases](https://github.com/RemDee13/pavlovtv-launcher/releases) | Twice a day; turn it off in Settings → About |
 | Voice search | The TV's own speech recognizer (Google on most TVs); PavlovTV only gets the text back | You press 🔍 or your search button |
-| Phone remote | A web page served by the TV itself, on your Wi-Fi only, behind a random address in the QR code | From when you open it until you press Turn off, the screen goes off, or 30 minutes without use |
+| Phone remote | A web page served by the TV itself, to your home network only, behind a long random address in the QR code. Its presses go to the TV's own remote service inside the TV | Whenever the TV is on, from when you first open it until you press Turn off |
 | Radio stations and streams | [Radio Browser](https://www.radio-browser.info) for the list, [GeoJS](https://www.geojs.io) for your country; the stream comes from the station itself | You open Radio |
 | Guest Wi‑Fi | Nowhere: the name and password stay on the TV and are left out of Android and settings backups | — |
 | Screen time | Nowhere: Android's own usage history, read on the TV when you open the screen | You allow Usage access |
 
 Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it. PavlovTV has no microphone permission: the TV's own voice input listens.
 
-**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar and daily reminders, the kitchen timer and the sleep timer's warning over other apps, and at the end of the sleep timer, or when you press power on the phone remote, asks Android to put the TV to sleep, as a short press of the power button does.
+**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar and daily reminders, the kitchen timer and the sleep timer's warning over other apps, and at the end of the sleep timer asks Android to put the TV to sleep, as a short press of the power button does. It does the same for Back, Home and power on the phone remote until you connect its arrows.
 
 **Typing from the phone** is a second, separate accessibility service, **PavlovTV typing**, also off until you turn it on. Putting text into another app's search field needs a service that can see that field, so it is kept apart from the buttons service, which stays blind to the screen. It does one thing: when you tap **Type on TV** on the phone page, it finds the field that has focus and puts your text in it. It reads nothing else and sends nothing anywhere.
 
@@ -448,7 +448,7 @@ Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions 
 | Minimum Android | **8.0** (API 26) |
 | Slow TV? | Switch to **Solid** style, keep only **Continue watching**, and turn off **Slow motion** in the screensaver |
 
-Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good part of it. PavlovTV keeps nothing running in the background: its services are the screensaver, which Android starts when the TV goes idle, and the optional remote buttons service, which does nothing until you press a button you set.
+Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good part of it. PavlovTV keeps nothing running in the background: its services are the screensaver, which Android starts when the TV goes idle, the optional remote buttons service, which does nothing until you press a button you set, and the phone remote, if you turned it on, which waits for a phone.
 
 <br>
 
@@ -640,11 +640,19 @@ The lock covers PavlovTV only: Google Assistant, the TV's own app list or a link
 <details>
 <summary><b>How do I use my phone as a remote?</b></summary>
 
-Quick settings → **Phone as a remote**, scan the QR code. The page has power, Back, Home, pause, rewind and volume, a box to type into the TV, the kitchen timer with any time you like, your notes and daily reminders, and your favorite apps. It keeps working while YouTube or any other app is open, and turns off when you press **Turn off**, when the TV goes to sleep, or after 30 minutes without use.
+Once:
 
-Power asks twice before it puts the TV to sleep. Turning the TV back on takes its own remote: in standby the TV stops the page, so the phone can't reach it.
+1. Quick settings → **Phone as a remote**, scan the QR code.
+2. On the phone tap **Show the code on the TV** and type the six characters. This connects the arrows and OK through the remote service built into Android TV, the one the Google TV app uses.
+3. Add the page to the phone's home screen. iPhone: Safari → Share → **Add to Home Screen**. Android: browser menu ⋮ → **Add to Home screen**.
 
-Power, Back and Home need **PavlovTV buttons** in Accessibility; typing needs **PavlovTV typing**. If a TV app's own keyboard does not take the text, use **Search YouTube** or **Open** instead. Arrow keys from the phone need Android 13; on older TVs the page shows the other buttons only.
+From then on it opens from its own icon and works as soon as the TV is on, over YouTube or any other app: arrows (hold to repeat), OK (hold for a long press), Back, Home, inputs, volume, playback and power, a box to type into the TV, the kitchen timer, your notes and daily reminders, and your favorite apps. While the TV is off the page waits and comes back by itself.
+
+- Turn on **PavlovTV buttons** in Accessibility, so Android keeps the remote running while other apps are open. Typing needs **PavlovTV typing**. If a TV app's own keyboard does not take the text, use **Search YouTube** or **Open** instead.
+- Power asks twice before it puts the TV to sleep. In standby most TVs drop off the network, so turning the TV on may take its own remote.
+- The link works on your home network only, but anyone there who has it can control the TV. **New link** on the TV locks out every phone that had the old one; **Turn off** stops the remote.
+- The page finds the TV by name where the phone allows it. If it can't find the TV after a router restart, scan the QR code again, or give the TV a fixed address in the router.
+- Some browsers on Android put a plain shortcut on the home screen instead of a full-screen app, because the page is served by your TV and not from the internet. It works the same.
 </details>
 
 <details>

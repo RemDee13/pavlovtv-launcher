@@ -75,8 +75,6 @@ class ButtonService : AccessibilityService() {
             graph.sleepTimer.cancel()
             // Whoever entered the PIN for the settings has gone too.
             graph.pinGate.lock()
-            // The phone remote's page stops working: whoever held it has gone too.
-            graph.phoneRemote.stop()
             hide()
         }
     }
@@ -118,18 +116,10 @@ class ButtonService : AccessibilityService() {
                 return true
             }
         }
-        // The last minute of the sleep timer: any button means "still watching".
-        // A fresh press only: a key already held down when the warning came belongs to the app below.
-        // The kitchen timer rang, or a daily reminder came up: any button puts the card away.
-        if ((showing == Showing.ALARM || showing == Showing.DAILY) && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
+        // A card that any button answers. A fresh press only: a key already held down when the card
+        // came up belongs to the app below.
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS && answerCard()) {
             swallow = event.keyCode
-            hide()
-            return true
-        }
-        if (showing == Showing.SLEEP_WARNING && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
-            graph.sleepTimer.cancel()
-            swallow = event.keyCode
-            flash(getString(R.string.sleep_title), getString(R.string.sleep_cancelled))
             return true
         }
         val hub = graph.buttons
@@ -153,6 +143,25 @@ class ButtonService : AccessibilityService() {
         }
         // The release, the repeats: all ours, so the app below never gets half a key press.
         return true
+    }
+
+    /**
+     * "Any button" on a card that waits for one: it puts away the kitchen timer's and the daily
+     * reminder's, and in the last minute of the sleep timer it means "still watching". True when
+     * there was such a card, and the press goes no further. The phone remote asks too: its presses
+     * do not come through [onKeyEvent].
+     */
+    fun answerCard(): Boolean = when (showing) {
+        Showing.ALARM, Showing.DAILY -> {
+            hide()
+            true
+        }
+        Showing.SLEEP_WARNING -> {
+            graph.sleepTimer.cancel()
+            flash(getString(R.string.sleep_title), getString(R.string.sleep_cancelled))
+            true
+        }
+        else -> false
     }
 
     private fun stepSleepTimer() {

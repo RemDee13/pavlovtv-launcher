@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,21 +54,30 @@ import io.github.remdee13.pavlovtv.ui.settings.rememberTypingEnabled
 import io.github.remdee13.pavlovtv.ui.theme.Palette
 import io.github.remdee13.pavlovtv.ui.theme.Type
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The QR code of the phone remote, and the two services that make it reach over other apps. */
+/**
+ * The QR code of the phone remote. Opening it turns the remote on for good; here it is also turned
+ * off, or given a new address so that phones with the old one no longer control the TV.
+ */
 @Composable
 fun PhoneRemoteDialog(onDismiss: () -> Unit, openAccessibility: () -> Unit) {
     val remote = LocalContext.current.graph.phoneRemote
     val address by remote.address.collectAsState()
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { failed = remote.start() == null }
+    var renewing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        remote.start()
+        delay(NETWORK_WAIT_MS)
+        failed = true
+    }
     val buttons = rememberServiceEnabled()
     val typing = rememberTypingEnabled()
     val done = remember { FocusRequester() }
-    GlassDialog(onDismiss = onDismiss, modifier = Modifier.width(720.dp), initialFocus = done) {
+    GlassDialog(onDismiss = onDismiss, modifier = Modifier.width(760.dp), initialFocus = done) {
         Text(stringResource(R.string.remote_title), style = Type.title)
         Text(stringResource(R.string.remote_hint), style = Type.small, color = Palette.TextTertiary)
         val url = address
@@ -82,7 +92,7 @@ fun PhoneRemoteDialog(onDismiss: () -> Unit, openAccessibility: () -> Unit) {
                     Text(stringResource(R.string.upload_step2), style = Type.body)
                     Text(stringResource(R.string.remote_step3), style = Type.body)
                     Spacer(Modifier.height(2.dp))
-                    Text(url, style = Type.small, color = Palette.Accent)
+                    Text(if (renewing) stringResource(R.string.remote_renew_confirm) else url, style = Type.small, color = Palette.Accent)
                 }
             }
         }
@@ -103,8 +113,17 @@ fun PhoneRemoteDialog(onDismiss: () -> Unit, openAccessibility: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassButton(stringResource(R.string.action_done), onDismiss, accent = true, focusRequester = done)
             if (url != null) {
-                GlassButton(stringResource(R.string.remote_stop), { remote.stop(); onDismiss() }, icon = Icons.Outlined.Stop)
+                GlassButton(
+                    stringResource(R.string.remote_renew),
+                    {
+                        // Twice: the phones in use now would have to scan the code again.
+                        if (renewing) remote.renew()
+                        renewing = !renewing
+                    },
+                    icon = Icons.Outlined.Refresh,
+                )
             }
+            GlassButton(stringResource(R.string.remote_stop), { remote.stop(); onDismiss() }, icon = Icons.Outlined.Stop)
         }
     }
 }
@@ -272,3 +291,4 @@ try{const r=await fetch(location.pathname.replace(/\/+$/,'')+'/save',{method:'PO
 }
 
 private const val MAX_WIFI_BODY = 1024
+private const val NETWORK_WAIT_MS = 2_000L

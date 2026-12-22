@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and newer. Copies of private calendars stay on the TV; they are fetched again after a restore.
-     The guest Wi-Fi password stays on the TV too. -->
+     The guest Wi-Fi password and the phone remote's address stay on the TV too. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="calendar/" />
         <exclude domain="sharedpref" path="guest_wifi.xml" />
+        <exclude domain="sharedpref" path="phone_remote.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="calendar/" />
         <exclude domain="sharedpref" path="guest_wifi.xml" />
+        <exclude domain="sharedpref" path="phone_remote.xml" />
     </device-transfer>
 </data-extraction-rules>

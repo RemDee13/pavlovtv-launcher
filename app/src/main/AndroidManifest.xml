@@ -7,6 +7,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The phone remote answers to its own name on the home network, so its address never changes. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- A launcher has to list every installed app. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"

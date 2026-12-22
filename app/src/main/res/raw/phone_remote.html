@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0A1222">
 <meta name="color-scheme" content="dark">
-<title>PavlovTV</title>
+<title>{{title}}</title>
+<!-- On the phone's home screen this is an app of its own: full screen, with this icon. -->
+<link rel="manifest" href="{{base}}/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="{{base}}/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{{base}}/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="{{title}}">
+<meta name="application-name" content="{{title}}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <style>
 :root{
   --night:#0A1222;--ink:#F4F6FA;--dim:rgba(244,246,250,.64);--faint:rgba(244,246,250,.4);
@@ -45,8 +55,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .power.arm span{display:inline}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);flex:none}
 .link span{display:none}
-body.off .dot{background:var(--red);box-shadow:0 0 12px var(--red)}
-body.off .link span{display:inline;color:var(--red)}
+body.off .dot{background:var(--warm);box-shadow:0 0 12px var(--warm);animation:wait 1.6s ease-in-out infinite}
+body.off .link span{display:block;color:var(--warm);white-space:normal;line-height:1.25}
+body.off #remote>*{opacity:.42}
+@keyframes wait{50%{opacity:.25}}
 
 /* Panes */
 main{flex:1;display:flex;flex-direction:column;padding:10px 24px calc(108px + env(safe-area-inset-bottom))}
@@ -54,11 +66,15 @@ section{flex:1;display:flex;flex-direction:column;animation:in .22s ease}
 section[hidden]{display:none}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 
-/* Remote */
-#remote{align-items:center;justify-content:center;gap:30px}
-.pair{display:flex;justify-content:space-between;gap:12px;width:100%;max-width:340px}
-.pill{display:flex;align-items:center;gap:10px;height:54px;padding:0 22px 0 18px;border-radius:27px;background:var(--glass);border:1px solid var(--edge);font-size:15px;font-weight:500;transition:transform .08s,background .08s}
-.disk{position:relative;width:min(80vw,312px);aspect-ratio:1;border-radius:50%;
+/* Remote: everything on one screen, in the order of a real one. The ring takes what is left. */
+#remote{--row:clamp(46px,8.2dvh,60px);align-items:center;justify-content:center;gap:clamp(9px,2dvh,18px);touch-action:none}
+#remote>*{transition:opacity .2s}
+@media (max-height:530px){#remote{justify-content:flex-start;touch-action:pan-y}}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:340px}
+.trio.two{grid-template-columns:repeat(2,1fr)}
+.pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:calc(var(--row) + 6px);border-radius:20px;background:var(--glass);border:1px solid var(--edge);font-size:12px;font-weight:500;color:var(--ink);transition:transform .08s,background .08s}
+.pill svg.i{width:22px;height:22px}
+.disk{position:relative;width:min(80vw,316px,calc(100dvh - 3*var(--row) - 246px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-width:176px;aspect-ratio:1;border-radius:50%;touch-action:none;margin-bottom:clamp(0px,1dvh,10px);
   background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.13),rgba(255,255,255,.035) 62%),rgba(14,22,42,.55);
   box-shadow:inset 0 2px 1px rgba(255,255,255,.16),0 34px 70px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);
   -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
@@ -79,9 +95,32 @@ section[hidden]{display:none}
   font-size:20px;font-weight:700;letter-spacing:.02em;transition:transform .08s,box-shadow .1s}
 .core svg.i{width:34px;height:34px}
 .core.on{transform:scale(.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px rgba(0,0,0,.35),0 0 0 2px var(--blue),0 0 28px rgba(138,180,255,.45)}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:340px}
-.key{height:60px;border-radius:30px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--edge);transition:transform .08s,background .08s}
-.pill.on,.key.on{background:var(--glass-hi);transform:scale(.96)}
+/* One bar with three buttons, like a rocker: volume, playback. */
+.bar3{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%;max-width:340px;height:var(--row);border-radius:calc(var(--row)/2);background:var(--glass);border:1px solid var(--edge);overflow:hidden}
+.key{display:grid;place-items:center;position:relative;transition:background .08s}
+.key+.key::before{content:"";position:absolute;left:0;top:28%;bottom:28%;width:1px;background:var(--edge)}
+.key svg.i{width:26px;height:26px}
+.pill.on{background:var(--glass-hi);transform:scale(.96)}
+.key.on{background:rgba(138,180,255,.3)}
+/* Until the arrows are paired, their place is taken by what to do about it. */
+.card{width:100%;max-width:340px;padding:22px 20px;border-radius:26px;background:var(--glass);border:1px solid var(--edge);text-align:center}
+.card h2{margin:0 0 8px;font-size:19px;line-height:1.25;font-weight:600}
+.card p{margin:0;font-size:14px;line-height:1.45;color:var(--dim)}
+.card svg.i{width:34px;height:34px;color:var(--blue);margin-bottom:8px}
+.card[hidden],.disk[hidden],.card form[hidden],.big[hidden],.pill[hidden]{display:none}
+.big{width:100%;height:52px;margin-top:16px;border-radius:18px;background:var(--blue);color:#0B1A33;font-size:16px;font-weight:600}
+.big:disabled{opacity:.5}
+.card .field{margin-top:16px;padding:6px}
+#pc{text-align:center;font-size:24px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;padding-left:.28em;font-variant-numeric:tabular-nums}
+.quiet{margin-top:12px;padding:8px 14px;font-size:14px;color:var(--blue)}
+/* How to keep the remote on the home screen; shown once. */
+#add{position:fixed;left:10px;right:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:24px;
+  background:#161E36;border:1px solid var(--edge);box-shadow:0 24px 50px rgba(0,0,0,.6);animation:in .25s ease}
+#add[hidden]{display:none}
+#add img{width:52px;height:52px;border-radius:13px;flex:none}
+#add b{display:block;font-size:15px;font-weight:600}
+#add span{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:var(--dim)}
+#add div{flex:1;min-width:0}
 
 /* Shared */
 .lbl{font-size:14px;color:var(--dim);margin:4px 2px 10px}
@@ -175,7 +214,6 @@ nav button[aria-selected=true] i{background:rgba(138,180,255,.22);color:var(--bl
 #toast.err{border-color:rgba(255,138,128,.55);color:#FFD3CE}
 
 @media (prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
-@media (min-height:760px){#remote{gap:40px}}
 </style>
 </head>
 <body>
@@ -185,8 +223,8 @@ nav button[aria-selected=true] i{background:rgba(138,180,255,.22);color:var(--bl
   <symbol id="i-pp" viewBox="0 0 24 24"><path d="M5 5v14l8-7z" fill="currentColor"/><path d="M16 6v12M20 6v12"/></symbol>
   <symbol id="i-rew" viewBox="0 0 24 24"><path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z" fill="currentColor"/></symbol>
   <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m13 6 8 6-8 6zM3 6l8 6-8 6z" fill="currentColor"/></symbol>
-  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 6 9 12l10 6z" fill="currentColor"/><path d="M5 6v12"/></symbol>
-  <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 6 10 6-10 6z" fill="currentColor"/><path d="M19 6v12"/></symbol>
+  <symbol id="i-input" viewBox="0 0 24 24"><path d="M3 8V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5V16"/><path d="M3 12h10M10 8.5l3.5 3.5-3.5 3.5"/></symbol>
+  <symbol id="i-pair" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 20.5h8"/><path d="M7.5 10.5h.01M12 10.5h.01M16.5 10.5h.01" stroke-width="3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-voldown" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 10.5a2.5 2.5 0 0 1 0 3"/></symbol>
@@ -220,18 +258,41 @@ nav button[aria-selected=true] i{background:rgba(138,180,255,.22);color:var(--bl
 
 <main>
   <section id="remote" role="tabpanel">
-    <div class="pair">
+    <div class="disk" id="disk">
+      <button class="seg t" data-k="up" data-r="1"><svg class="i"><use href="#i-up"/></svg></button>
+      <button class="seg l" data-k="left" data-r="1"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="seg r" data-k="right" data-r="1"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="seg b" data-k="down" data-r="1"><svg class="i"><use href="#i-down"/></svg></button>
+      <button class="core" id="ok" data-t="ok"></button>
+    </div>
+    <div class="card" id="pair" hidden>
+      <svg class="i" aria-hidden="true"><use href="#i-pair"/></svg>
+      <h2 data-t="pair_title"></h2>
+      <p id="pt" data-t="pair_text"></p>
+      <button class="big" id="ps" data-t="pair_show"></button>
+      <form id="pf" hidden>
+        <div class="field">
+          <input id="pc" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" data-a="pair_code" placeholder="••••••">
+        </div>
+        <button class="quiet" type="button" id="pr" data-t="pair_again"></button>
+      </form>
+    </div>
+    <div class="card" id="none" hidden><p data-t="no_arrows"></p></div>
+    <div class="trio" id="trio">
       <button class="pill" data-k="back"><svg class="i"><use href="#i-back"/></svg><span data-t="back"></span></button>
       <button class="pill" data-k="home"><svg class="i"><use href="#i-home"/></svg><span data-t="home"></span></button>
+      <button class="pill" data-k="input" id="inp"><svg class="i"><use href="#i-input"/></svg><span data-t="input"></span></button>
     </div>
-    <div class="disk" id="disk">
-      <button class="seg t"></button>
-      <button class="seg l"></button>
-      <button class="seg r"></button>
-      <button class="seg b"></button>
-      <button class="core"></button>
+    <div class="bar3">
+      <button class="key" data-k="voldown" data-r="1"><svg class="i"><use href="#i-minus"/></svg></button>
+      <button class="key" data-k="mute"><svg class="i"><use href="#i-mute"/></svg></button>
+      <button class="key" data-k="volup" data-r="1"><svg class="i"><use href="#i-plus"/></svg></button>
     </div>
-    <div class="keys" id="keys"></div>
+    <div class="bar3">
+      <button class="key" data-k="rewind"><svg class="i"><use href="#i-rew"/></svg></button>
+      <button class="key" data-k="playpause"><svg class="i"><use href="#i-pp"/></svg></button>
+      <button class="key" data-k="forward"><svg class="i"><use href="#i-fwd"/></svg></button>
+    </div>
   </section>
 
   <section id="type" role="tabpanel" hidden>
@@ -292,6 +353,7 @@ nav button[aria-selected=true] i{background:rgba(138,180,255,.22);color:var(--bl
   <button role="tab" data-tab="apps"><i><svg class="i"><use href="#i-apps"/></svg></i><span data-t="tab_apps"></span></button>
 </nav>
 
+<div id="add" hidden><img src="{{base}}/icon-180.png" alt=""><div><b data-t="add_title"></b><span id="at"></span></div><button class="del" id="ax" data-a="add_done"><svg class="i"><use href="#i-x"/></svg></button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -308,40 +370,100 @@ $$('[data-p]').forEach(e=>e.placeholder=T[e.dataset.p]);
 /* Messages and the link to the TV */
 const toast=$('#toast');let tt;
 function say(m,err){if(!m)return;toast.textContent=m;toast.className='show'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>toast.className=err?'err':'',Math.max(err?4500:2200,m.length*60))}
-function online(ok){document.body.classList.toggle('off',!ok)}
-async function req(p,b,get){
-  try{const r=await fetch(P+'/'+p,get?{}:{method:'POST',body:b==null?'':String(b)});if(!r.ok)throw 0;const d=await r.json();online(true);return d}
-  catch(e){online(false);say(T.offline,true);return null}
+const note=$('.link span');
+function online(ok,why){const was=document.body.classList.contains('off');document.body.classList.toggle('off',!ok);if(!ok)note.textContent=why||T.waiting;if(ok&&was)reload()}
+/* A TV that is off answers nothing at all: do not wait for it long */
+async function req(p,b,get,quiet){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),p.startsWith('pair')?20000:quiet?2500:6000);
+  try{
+    const r=await fetch(P+'/'+p,Object.assign({signal:c.signal,cache:'no-store'},get?{}:{method:'POST',body:b==null?'':String(b)}));
+    if(r.status===404){online(false,T.gone);if(!quiet)say(T.gone,true);return null}
+    if(!r.ok)throw 0;const d=await r.json();online(true);return d}
+  catch(e){online(false);if(!quiet)say(T.offline,true);return null}
+  finally{clearTimeout(t)}
 }
 async function go(p,b,okText){const d=await req(p,b);if(d&&d.ok===false)say(d.text||T.failed,true);else if(d&&okText)say(okText);return d}
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 
-/* Buttons that send a key; held volume and arrows repeat */
-function bind(el,k,label,repeat){
-  el.dataset.k=k;el.setAttribute('aria-label',label);
-  let t1,t2;const send=()=>go('key',k);
-  const up=()=>{el.classList.remove('on');clearTimeout(t1);clearInterval(t2)};
-  el.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();el.classList.add('on');buzz();send();
-    if(repeat)t1=setTimeout(()=>t2=setInterval(send,170),450)});
-  ['pointerup','pointerleave','pointercancel'].forEach(v=>el.addEventListener(v,up));
-  el.addEventListener('click',e=>{if(e.detail===0)send()});
+/* Presses go one by one, in order. Held down, volume and arrows repeat as fast as the TV answers */
+let line=Promise.resolve(),queued=0;
+function press(k){queued++;return line=line.then(()=>go('key',k)).finally(()=>queued--)}
+function hold(el,down,up){
+  let on=false;
+  const end=e=>{if(!on)return;on=false;el.classList.remove('on');up&&up(e.type==='pointerup')};
+  el.addEventListener('pointerdown',e=>{if(e.button||on)return;e.preventDefault();on=true;try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('on');buzz();down()});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(v=>el.addEventListener(v,end));
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
-$$('.pill').forEach(e=>bind(e,e.dataset.k,T[e.dataset.k]));
-const ring=DPAD
-  ?{t:['up','i-up',1],b:['down','i-down',1],l:['left','i-left',1],r:['right','i-right',1],core:['ok',null]}
-  :{t:['volup','i-plus',1],b:['voldown','i-minus',1],l:['rewind','i-rew',0],r:['forward','i-fwd',0],core:['playpause','i-pp']};
-['t','b','l','r'].forEach(s=>{const[k,ic,rep]=ring[s],el=$('.seg.'+s);el.innerHTML=icon(ic);bind(el,k,T[k],!!rep)});
-const core=$('.core');if(ring.core[1])core.innerHTML=icon(ring.core[1]);else core.textContent=T.ok;bind(core,ring.core[0],T[ring.core[0]]);
-const rows=DPAD
-  ?[['rewind','i-rew'],['playpause','i-pp'],['forward','i-fwd'],['voldown','i-voldown',1],['mute','i-mute'],['volup','i-volup',1]]
-  :[['previous','i-prev'],['mute','i-mute'],['next','i-next']];
-const keys=$('#keys');
-rows.forEach(([k,ic,rep])=>{const b=document.createElement('button');b.className='key';b.innerHTML=icon(ic);keys.appendChild(b);bind(b,k,T[k],!!rep)});
+$$('[data-k]').forEach(el=>{
+  const k=el.dataset.k;let t1,t2;el.setAttribute('aria-label',T[k]);
+  hold(el,()=>{press(k);if(el.dataset.r)t1=setTimeout(()=>{t2=setInterval(()=>{if(!queued)press(k)},90)},380)},()=>{clearTimeout(t1);clearInterval(t2)});
+  el.addEventListener('click',e=>{if(e.detail===0)press(k)});
+});
+/* OK: a tap is a click, holding it is a long press, as on the TV's own remote */
+const ok=$('#ok');let ot,held=false;
+hold(ok,()=>{held=false;ot=setTimeout(()=>{held=true;buzz();press('ok-down')},420)},()=>{clearTimeout(ot);press(held?'ok-up':'ok')});
+ok.addEventListener('click',e=>{if(e.detail===0)press('ok')});
+
+/* Is the TV there, and what can it do. Asked every few seconds while the page is in sight */
+let awake=true,arrows,asking=false,timer;
+async function ask(){
+  clearTimeout(timer);if(document.visibilityState!=='visible')return;
+  if(!asking){asking=true;const d=await req('state',null,true,true);asking=false;if(d)take(d)}
+  clearTimeout(timer);timer=setTimeout(ask,document.body.classList.contains('off')?1500:4000);
+}
+function take(d){
+  if(d.v&&d.v!==V)return renew(d.v);
+  awake=d.awake!==false;$('#pw').setAttribute('aria-label',awake?T.power:T.power_on);
+  $('#inp').hidden=!d.inputs;$('#trio').classList.toggle('two',!d.inputs);
+  if(d.arrows===arrows)return;
+  arrows=d.arrows;$('#disk').hidden=arrows!=='ready';$('#pair').hidden=arrows!=='pair';$('#none').hidden=arrows!=='none';
+  offerHome();
+}
+/* PavlovTV was updated: the copy this phone keeps is old */
+async function renew(v){
+  try{if(sessionStorage.getItem('pavlovtv-v')===v)return;sessionStorage.setItem('pavlovtv-v',v);
+    await fetch(location.href,{cache:'reload'});location.reload()}catch(e){}
+}
+document.addEventListener('visibilitychange',ask);
+window.addEventListener('online',ask);window.addEventListener('pageshow',ask);
+
+/* Pairing with the TV's own remote service: once */
+const ps=$('#ps'),pf=$('#pf'),pc=$('#pc');
+async function showCode(){
+  ps.disabled=true;const d=await go('pair','');ps.disabled=false;
+  if(!d||d.ok===false)return;
+  ps.hidden=true;pf.hidden=false;pc.value='';$('#pt').textContent=T.pair_code;pc.focus();
+}
+function pairStart(){ps.hidden=false;pf.hidden=true;$('#pt').textContent=T.pair_text}
+ps.onclick=()=>{buzz();showCode()};
+$('#pr').onclick=()=>{buzz();showCode()};
+pc.addEventListener('input',()=>{pc.value=pc.value.replace(/[^0-9a-f]/gi,'').toUpperCase().slice(0,6);if(pc.value.length===6)pf.requestSubmit?pf.requestSubmit():sendCode()});
+let sending=false;
+async function sendCode(){
+  if(sending||pc.value.length!==6)return;sending=true;
+  const d=await go('pair-code',pc.value);sending=false;
+  if(d&&d.ok!==false){pc.blur();say(T.pair_done);pairStart();ask()}else{pc.value='';pc.focus()}
+}
+pf.onsubmit=e=>{e.preventDefault();sendCode()};
+
+/* On the home screen it opens like an app. By the TV's name, if this phone can find it by name:
+   the router may give the TV another address, the name stays */
+const alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const seen=k=>{try{return localStorage.getItem(k)}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+if(!alone&&/^[0-9.]+$/.test(location.hostname)&&HOME){
+  const i=new Image();i.onload=()=>location.replace(HOME);i.src=HOME+'/icon-180.png?'+Date.now();
+}
+function offerHome(){
+  if(alone||arrows==='pair'||seen('pavlovtv-add'))return;
+  $('#at').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?T.add_iphone:T.add_android;$('#add').hidden=false;
+}
+$('#ax').onclick=()=>{$('#add').hidden=true;keep('pavlovtv-add','1')};
 
 /* Power: a second tap within 3 s turns the TV off, so a stray tap does not */
 const pw=$('#pw');let pt;
 pw.onclick=async()=>{buzz();
+  if(!awake){go('key','power').then(ask);return}
   if(!pw.classList.contains('arm')){pw.classList.add('arm');clearTimeout(pt);pt=setTimeout(()=>pw.classList.remove('arm'),3000);return}
   clearTimeout(pt);pw.classList.remove('arm');
   const d=await go('key','power');if(d&&d.ok!==false)say(T.power_done)};
@@ -351,7 +473,11 @@ const tabs=$$('nav button'),panes=$$('main section');
 function show(id){
   tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));
   panes.forEach(p=>p.hidden=p.id!==id);
-  try{localStorage.setItem('pavlovtv-tab',id)}catch(e){}
+  keep('pavlovtv-tab',id);reload(id);
+}
+/* What the open tab shows comes from the TV: get it now, and again when the TV is back */
+function reload(id){
+  id=id||[...panes].find(p=>!p.hidden).id;
   if(id==='timer')syncTimer();
   if(id==='notes'){loadNotes();loadDaily()}
   if(id==='apps'&&!appsLoaded)loadApps();
@@ -380,7 +506,7 @@ function draw(){
   arc.style.strokeDashoffset=run&&total?C*(1-left/total):C;
 }
 function setTimer(d){if(!d)return;endAt=d.left!=null?Date.now()+d.left*1000:null;total=d.total||0;draw()}
-async function syncTimer(){setTimer(await req('timer',null,true))}
+async function syncTimer(){setTimer(await req('timer',null,true,true))}
 clearInterval(tick);tick=setInterval(()=>{if(!tpane.hidden)draw()},1000);
 const steps=$('#steps');
 async function startTimer(m){buzz();const d=await go('timer',m,T.timer_set.replace('{n}',m));if(d&&d.ok!==false)syncTimer()}
@@ -405,7 +531,7 @@ function notes(list){
     li.append(c,t,r);n.appendChild(li)});
   $('#ne').hidden=list.length>0;$('#nc').hidden=!list.some(i=>i.done);
 }
-const loadNotes=async()=>notes(await req('notes',null,true));
+const loadNotes=async()=>notes(await req('notes',null,true,true));
 $('#nf').onsubmit=async e=>{e.preventDefault();const v=$('#ni');if(!v.value.trim())return;const text=v.value;v.value='';notes(await req('note-add',text))};
 $('#nc').onclick=async()=>notes(await req('note-clear',''));
 
@@ -422,13 +548,13 @@ function daily(list){
     r.onclick=async()=>daily(await req('daily-remove',it.id));
     li.append(w,t,r);dl.appendChild(li)});
 }
-const loadDaily=async()=>daily(await req('daily',null,true));
+const loadDaily=async()=>daily(await req('daily',null,true,true));
 $('#df').onsubmit=async e=>{e.preventDefault();const t=$('#dt').value,x=$('#dx');if(!t||!x.value.trim())return;const v=x.value;x.value='';buzz();daily(await req('daily-add',t+'\n'+v))};
 
 /* Apps */
 let appsLoaded=false;
 async function loadApps(){
-  const list=await req('apps',null,true);if(!list)return;appsLoaded=true;
+  const list=await req('apps',null,true,true);if(!list)return;appsLoaded=true;
   const a=$('#a');a.innerHTML='';
   list.forEach(it=>{
     const b=document.createElement('button');b.className='app';
@@ -440,8 +566,9 @@ async function loadApps(){
 }
 
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!tpane.hidden)syncTimer()});
-let first='remote';try{first=localStorage.getItem('pavlovtv-tab')||first}catch(e){}
-show($('#'+first)?first:'remote');
+const first=seen('pavlovtv-tab');
+show([...panes].some(p=>p.id===first)?first:'remote');
+ask();
 })();
 </script>
 </body>
