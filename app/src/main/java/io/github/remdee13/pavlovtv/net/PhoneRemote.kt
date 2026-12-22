@@ -5,22 +5,26 @@ import android.content.Context
 import android.content.IntentFilter
 import android.content.BroadcastReceiver
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.util.Base64
 import android.view.KeyEvent
+import androidx.core.graphics.drawable.toBitmap
 import io.github.remdee13.pavlovtv.Graph
 import io.github.remdee13.pavlovtv.MainActivity
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.buttons.ButtonService
 import io.github.remdee13.pavlovtv.buttons.KitchenTimer
 import io.github.remdee13.pavlovtv.buttons.TypingService
+import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.data.AppLocale
+import io.github.remdee13.pavlovtv.data.DailyReminders
 import io.github.remdee13.pavlovtv.data.LauncherSettings
 import io.github.remdee13.pavlovtv.data.Notes
 import io.github.remdee13.pavlovtv.data.PhoneLinks
-import io.github.remdee13.pavlovtv.net.LanServer.Companion.esc
 import io.github.remdee13.pavlovtv.net.LanServer.Response
 import io.github.remdee13.pavlovtv.search.SearchTargets
 import kotlinx.coroutines.CoroutineScope
@@ -32,12 +36,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.ByteArrayOutputStream
 
 /**
- * The phone as a remote: Back, Home, play/pause, volume, typing into the TV's text fields, the
- * kitchen timer, the notes and the favorite apps, on one page opened from a QR code.
+ * The phone as a remote: power, Back, Home, play/pause, volume, typing into the TV's text fields,
+ * the kitchen timer, the notes, the daily reminders and the favorite apps, on one page opened from
+ * a QR code. The page itself is res/raw/phone_remote.html; [page] puts its texts in.
  *
  * Unlike the other phone pages it keeps working after its screen on the TV is closed, because it is
  * meant for use over other apps. It still ends on its own: half an hour after the last thing the
@@ -48,6 +56,10 @@ import kotlinx.serialization.json.JsonPrimitive
 class PhoneRemote(private val context: Context, private val graph: Graph, private val scope: CoroutineScope) {
     private var server: LanServer? = null
     private var idle: Job? = null
+    /** App pictures for the phone, as data URIs, while the page runs. */
+    private val art = mutableMapOf<String, Art?>()
+
+    private class Art(val uri: String, val wide: Boolean)
     private val _address = MutableStateFlow<String?>(null)
     /** The page's address while it runs, for the QR code. */
     val address: StateFlow<String?> = _address
@@ -79,6 +91,7 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         server?.stop()
         server = null
         _address.value = null
+        art.clear()
     }
 
     private fun touch() {
@@ -96,7 +109,9 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
             when {
                 request.method == "GET" && request.path == "" -> Response.html(page())
                 request.method == "GET" && request.path == "apps" -> Response.json(apps().toString())
+                request.method == "GET" && request.path == "timer" -> Response.json(timerState().toString())
                 request.method == "GET" && request.path == "notes" -> Response.json(notes(graph.settings.current).toString())
+                request.method == "GET" && request.path == "daily" -> Response.json(daily(graph.settings.current).toString())
                 request.method != "POST" -> Response.text(404, "not found")
                 request.path == "key" -> answer(key(body))
                 request.path == "type" -> answer(type(body))
@@ -105,6 +120,21 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
                 request.path == "open" -> answer(open(body))
                 request.path == "launch" -> answer(launch(body))
                 request.path == "timer" -> answer(timer(body))
+                request.path.startsWith("daily-") -> {
+                    val s = graph.settings.latest()
+                    val list = when (request.path) {
+                        "daily-add" -> {
+                            val minute = DailyReminders.parseTime(body.substringBefore('\n'))
+                            val text = body.substringAfter('\n', "").take(MAX_NOTE_BODY)
+                            minute?.let { DailyReminders.add(s.dailyReminders, text, it) }
+                        }
+                        "daily-toggle" -> body.toLongOrNull()?.let { DailyReminders.toggle(s.dailyReminders, it) }
+                        "daily-remove" -> body.toLongOrNull()?.let { DailyReminders.remove(s.dailyReminders, it) }
+                        else -> null
+                    } ?: return@withContext Response.text(400, "bad request")
+                    graph.settings.update { it.copy(dailyReminders = list) }
+                    Response.json(daily(s.copy(dailyReminders = list)).toString())
+                }
                 request.path.startsWith("note") -> {
                     val s = graph.settings.latest()
                     val notes = when (request.path) {
@@ -134,7 +164,7 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
 
     private fun answer(outcome: Outcome): Response {
         val text = outcome.text?.let { localized().getString(it) }
-        val fields = mutableMapOf<String, kotlinx.serialization.json.JsonElement>("ok" to JsonPrimitive(outcome == Outcome.OK))
+        val fields = mutableMapOf<String, JsonElement>("ok" to JsonPrimitive(outcome == Outcome.OK))
         if (text != null) fields["text"] = JsonPrimitive(text)
         return Response.json(JsonObject(fields).toString())
     }
@@ -166,6 +196,9 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
             "volup" -> volume(AudioManager.ADJUST_RAISE)
             "voldown" -> volume(AudioManager.ADJUST_LOWER)
             "mute" -> volume(AudioManager.ADJUST_TOGGLE_MUTE)
+            // Standby, as a short press of the power button. Waking the TV again is beyond any app:
+            // in standby it stops this page too.
+            "power" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) else Outcome.FAILED
             // Arrows and OK through the service exist from Android 13 only.
             "up" -> if (dpad) global(GLOBAL_ACTION_DPAD_UP) else Outcome.FAILED
             "down" -> if (dpad) global(GLOBAL_ACTION_DPAD_DOWN) else Outcome.FAILED
@@ -221,6 +254,17 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         return if (m > 0 && ButtonService.current == null) Outcome.NEEDS_BUTTONS else Outcome.OK
     }
 
+    /** Seconds left and the length it was set for, so the phone can count down on its own. */
+    private fun timerState(): JsonObject {
+        val left = graph.kitchenTimer.secondsLeft()
+        return JsonObject(
+            mapOf(
+                "left" to (left?.let { JsonPrimitive(it) } ?: JsonNull),
+                "total" to JsonPrimitive(if (left == null) 0 else graph.kitchenTimer.minutes * 60),
+            ),
+        )
+    }
+
     private fun start(intent: Intent): Outcome =
         if (runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) Outcome.OK else Outcome.FAILED
 
@@ -238,100 +282,85 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         return handlers.any { it in s.lockedApps }
     }
 
-    /** The favorite apps, in their home order, without the locked ones. */
-    private fun apps(): JsonArray {
+    /** The favorite apps, in their home order, without the locked ones, each with its TV banner or icon. */
+    private suspend fun apps(): JsonArray {
         val s = graph.settings.current
         val all = graph.apps.apps.value
         val byKey = all.associateBy { it.key }
         val keys = s.favorites ?: all.filter { it.isTv }.take(DEFAULT_APPS).map { it.key }
+        val list = keys.mapNotNull { byKey[it] }.filter { it.key !in s.hidden && !locked(s, it.packageName) }
+        val missing = list.filter { it.key !in art }
+        if (missing.isNotEmpty()) {
+            val drawn = withContext(Dispatchers.IO) { missing.associate { it.key to runCatching { draw(it) }.getOrNull() } }
+            art.putAll(drawn)
+        }
         return JsonArray(
-            keys.mapNotNull { byKey[it] }
-                .filter { it.key !in s.hidden && !locked(s, it.packageName) }
-                .map { JsonObject(mapOf("key" to JsonPrimitive(it.key), "label" to JsonPrimitive(it.label))) },
+            list.map { app ->
+                val fields = mutableMapOf<String, JsonElement>("key" to JsonPrimitive(app.key), "label" to JsonPrimitive(app.label))
+                art[app.key]?.let {
+                    fields["art"] = JsonPrimitive(it.uri)
+                    fields["wide"] = JsonPrimitive(it.wide)
+                }
+                JsonObject(fields)
+            },
         )
+    }
+
+    /** The app's TV banner, or its icon when it has none, small enough to send with the list. */
+    private fun draw(app: AppEntry): Art? {
+        val pm = context.packageManager
+        val info = runCatching { pm.getActivityInfo(app.component, 0) }.getOrNull()
+        val banner = info?.let { runCatching { it.loadBanner(pm) }.getOrNull() }
+            ?: runCatching { pm.getApplicationBanner(app.packageName) }.getOrNull()
+        if (banner != null) {
+            val bitmap = banner.toBitmap(BANNER_W, BANNER_H, Bitmap.Config.ARGB_8888)
+            return Art(encode(bitmap, Bitmap.CompressFormat.JPEG, "image/jpeg"), wide = true)
+        }
+        val icon = info?.let { runCatching { it.loadIcon(pm) }.getOrNull() }
+            ?: runCatching { pm.getApplicationIcon(app.packageName) }.getOrNull()
+            ?: return null
+        return Art(encode(icon.toBitmap(ICON_SIZE, ICON_SIZE, Bitmap.Config.ARGB_8888), Bitmap.CompressFormat.PNG, "image/png"), wide = false)
+    }
+
+    private fun encode(bitmap: Bitmap, format: Bitmap.CompressFormat, type: String): String {
+        val out = ByteArrayOutputStream()
+        // No recycle: toBitmap can hand back the drawable's own bitmap, which the system may share.
+        bitmap.compress(format, 85, out)
+        return "data:$type;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
     private fun notes(s: LauncherSettings) = JsonArray(
         s.notes.map { JsonObject(mapOf("id" to JsonPrimitive(it.id), "text" to JsonPrimitive(it.text), "done" to JsonPrimitive(it.done))) },
     )
 
+    private fun daily(s: LauncherSettings): JsonArray {
+        val locale = localized().resources.configuration.locales[0]
+        return JsonArray(
+            s.dailyReminders.map {
+                JsonObject(
+                    mapOf(
+                        "id" to JsonPrimitive(it.id),
+                        "text" to JsonPrimitive(it.text),
+                        "time" to JsonPrimitive(DailyReminders.clock(it.minute, s.use24h, locale)),
+                        "on" to JsonPrimitive(it.on),
+                    ),
+                )
+            },
+        )
+    }
+
     private fun localized(): Context = AppLocale.wrap(context)
 
     private val dpad: Boolean get() = Build.VERSION.SDK_INT >= 33
 
+    /** The page from res/raw with its texts and this TV's buttons put in. */
     private fun page(): String {
         val c = localized()
-        val t = JsonObject(
-            TEXTS.mapValues { (_, id) -> JsonPrimitive(c.getString(id)) } +
-                mapOf("minutes" to JsonPrimitive(c.getString(R.string.remote_minutes))),
-        )
-        val title = esc(c.getString(R.string.remote_page_title))
-        fun b(key: String, label: Int, wide: Boolean = false) =
-            """<button class="k${if (wide) " w" else ""}" data-k="$key">${esc(c.getString(label))}</button>"""
-        val arrows = if (!dpad) "" else """
-<div class="pad"><span></span>${b("up", R.string.remote_up)}<span></span>${b("left", R.string.remote_left)}${b("ok", R.string.remote_ok)}${b("right", R.string.remote_right)}<span></span>${b("down", R.string.remote_down)}<span></span></div>"""
-        val timers = KitchenTimer.STEPS.filter { it in setOf(5, 10, 15, 20, 30, 60) }
-            .joinToString("") { """<button class="t" data-m="$it">${esc(c.getString(R.string.remote_minutes).replace("{n}", "$it"))}</button>""" }
-        return """
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>$title</title>
-<style>${LanServer.PAGE_STYLE}
-body{align-items:flex-start}.card{margin:16px auto;padding:20px}
-h2{font-size:15px;margin:22px 0 4px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.g button,.pad button{margin:0;padding:14px 6px;font-size:15px}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px}.row button{width:auto;flex:1 1 auto;margin:6px 0 0;padding:12px 14px;font-size:15px}
-.t{flex:0 0 auto!important}
-.sec{background:rgba(255,255,255,.18);color:#fff}
-#n li,#a li{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.15)}
-#n,#a{padding:0}#n li span{flex:1}#n li.d span{text-decoration:line-through;opacity:.55}
-#n input[type=checkbox]{width:22px;height:22px}
-#n li b,#a li b{cursor:pointer;opacity:.7;padding:0 6px}#a li{cursor:pointer}
-#s{position:sticky;top:0;padding:6px 0}
-</style></head><body><div class="card">
-<h1>$title</h1><div id="s"></div>
-<h2>${esc(c.getString(R.string.remote_section_remote))}</h2>$arrows
-<div class="g">${b("back", R.string.remote_back)}${b("home", R.string.remote_home)}${b("playpause", R.string.remote_play)}
-${b("rewind", R.string.remote_rewind)}${b("previous", R.string.remote_previous)}${b("forward", R.string.remote_forward)}
-${b("voldown", R.string.remote_vol_down)}${b("mute", R.string.remote_mute)}${b("volup", R.string.remote_vol_up)}</div>
-<h2>${esc(c.getString(R.string.remote_section_type))}</h2>
-<input id="x" type="text" autocomplete="off" placeholder="${esc(c.getString(R.string.remote_type_placeholder))}">
-<div class="row"><button id="tv">${esc(c.getString(R.string.remote_type))}</button><button id="en" class="sec">${esc(c.getString(R.string.remote_enter))}</button></div>
-<div class="row"><button id="yt" class="sec">${esc(c.getString(R.string.remote_youtube))}</button><button id="op" class="sec">${esc(c.getString(R.string.remote_open))}</button></div>
-<p style="font-size:13px">${esc(c.getString(R.string.remote_type_hint))}</p>
-<h2>${esc(c.getString(R.string.remote_section_timer))}</h2>
-<div class="row">$timers<button class="t sec" data-m="0">${esc(c.getString(R.string.remote_timer_stop))}</button></div>
-<h2>${esc(c.getString(R.string.remote_section_notes))}</h2>
-<form id="nf"><input id="ni" type="text" autocomplete="off" placeholder="${esc(c.getString(R.string.remote_note_placeholder))}"><button type="submit">${esc(c.getString(R.string.remote_note_add))}</button></form>
-<ul id="n"></ul><div class="row"><button id="nc" class="sec">${esc(c.getString(R.string.remote_note_clear))}</button></div>
-<h2>${esc(c.getString(R.string.remote_section_apps))}</h2><ul id="a"></ul>
-</div>
-<script>
-const T=$t,P=location.pathname.replace(/\/+$/,'');
-const s=document.getElementById('s');let st;
-function say(m){s.textContent=m||'';clearTimeout(st);if(m)st=setTimeout(()=>s.textContent='',4000)}
-async function post(p,b){try{const r=await fetch(P+'/'+p,{method:'POST',body:b==null?'':String(b)});return await r.json()}catch(e){return{ok:false,text:T.failed}}}
-async function go(p,b,okText){const d=await post(p,b);say(d.ok?(okText||''):(d.text||T.failed));return d}
-document.querySelectorAll('.k').forEach(e=>e.onclick=()=>go('key',e.dataset.k));
-const x=document.getElementById('x');let tt;
-x.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>go('type',x.value),300)};
-document.getElementById('tv').onclick=()=>go('type',x.value,T.typed);
-document.getElementById('en').onclick=()=>go('enter','');
-document.getElementById('yt').onclick=()=>{if(x.value.trim())go('youtube',x.value,T.opened)};
-document.getElementById('op').onclick=()=>{if(x.value.trim())go('open',x.value,T.opened)};
-document.querySelectorAll('.t').forEach(e=>e.onclick=()=>{const m=+e.dataset.m;go('timer',m,m?T.minutes.replace('{n}',m):T.timer_off)});
-const n=document.getElementById('n');
-function notes(list){n.innerHTML='';list.forEach(it=>{const li=document.createElement('li');if(it.done)li.className='d';
-const c=document.createElement('input');c.type='checkbox';c.checked=it.done;c.onchange=async()=>notes(await post('note-toggle',it.id));
-const t=document.createElement('span');t.textContent=it.text;const r=document.createElement('b');r.textContent='✕';r.onclick=async()=>notes(await post('note-remove',it.id));
-li.append(c,t,r);n.appendChild(li)})}
-document.getElementById('nf').onsubmit=async(e)=>{e.preventDefault();const v=document.getElementById('ni');if(!v.value.trim())return;notes(await post('note-add',v.value));v.value=''};
-document.getElementById('nc').onclick=async()=>notes(await post('note-clear',''));
-fetch(P+'/notes').then(r=>r.json()).then(notes).catch(()=>{});
-const a=document.getElementById('a');
-fetch(P+'/apps').then(r=>r.json()).then(list=>list.forEach(it=>{const li=document.createElement('li');li.textContent=it.label;li.onclick=()=>go('launch',it.key,T.opened);a.appendChild(li)})).catch(()=>{});
-</script></body></html>
-""".trimIndent()
+        val texts = TEXTS.mapValues { (_, id) -> JsonPrimitive(c.getString(id)) } +
+            ("lang" to JsonPrimitive(AppLocale.effectiveLanguage(context)))
+        val data = "const T=${JsonObject(texts)},DPAD=$dpad,STEPS=${KitchenTimer.STEPS};"
+        val template = context.resources.openRawResource(R.raw.phone_remote).use { it.readBytes().toString(Charsets.UTF_8) }
+        return template.replace("/*DATA*/", data)
     }
 
     private companion object {
@@ -340,6 +369,9 @@ fetch(P+'/apps').then(r=>r.json()).then(list=>list.forEach(it=>{const li=documen
         const val MAX_NOTE_BODY = 4000
         const val IDLE_MS = 30 * 60_000L
         const val DEFAULT_APPS = 8
+        const val BANNER_W = 320
+        const val BANNER_H = 180
+        const val ICON_SIZE = 96
         /** AccessibilityService.GLOBAL_ACTION_DPAD_* (Android 13). */
         const val GLOBAL_ACTION_DPAD_UP = 16
         const val GLOBAL_ACTION_DPAD_DOWN = 17
@@ -347,12 +379,58 @@ fetch(P+'/apps').then(r=>r.json()).then(list=>list.forEach(it=>{const li=documen
         const val GLOBAL_ACTION_DPAD_RIGHT = 19
         const val GLOBAL_ACTION_DPAD_CENTER = 20
 
-        /** Texts the page's script needs, by the name it uses. */
+        /** Texts the page needs, by the name it uses. */
         val TEXTS = mapOf(
-            "failed" to R.string.remote_failed,
+            "title" to R.string.remote_page_title,
+            "offline" to R.string.remote_offline,
+            "back" to R.string.remote_back,
+            "home" to R.string.remote_home,
+            "ok" to R.string.remote_ok,
+            "up" to R.string.remote_up,
+            "down" to R.string.remote_down,
+            "left" to R.string.remote_left,
+            "right" to R.string.remote_right,
+            "volup" to R.string.remote_vol_up,
+            "voldown" to R.string.remote_vol_down,
+            "mute" to R.string.remote_mute,
+            "playpause" to R.string.remote_play,
+            "rewind" to R.string.remote_rewind,
+            "forward" to R.string.remote_forward,
+            "previous" to R.string.remote_previous,
+            "next" to R.string.remote_next,
+            "power" to R.string.remote_power,
+            "power_confirm" to R.string.remote_power_confirm,
+            "power_done" to R.string.remote_power_done,
+            "tab_remote" to R.string.remote_tab_remote,
+            "tab_type" to R.string.remote_tab_type,
+            "tab_timer" to R.string.remote_tab_timer,
+            "tab_notes" to R.string.remote_tab_notes,
+            "tab_apps" to R.string.remote_tab_apps,
+            "section_type" to R.string.remote_section_type,
+            "type_placeholder" to R.string.remote_type_placeholder,
+            "type_hint" to R.string.remote_type_hint,
+            "enter" to R.string.remote_enter,
+            "youtube" to R.string.remote_youtube,
+            "open" to R.string.remote_open,
+            "section_timer" to R.string.remote_section_timer,
+            "minutes" to R.string.remote_minutes,
+            "timer_set" to R.string.remote_timer_set,
+            "timer_custom" to R.string.remote_timer_custom,
+            "timer_start" to R.string.remote_timer_start,
+            "timer_stop" to R.string.remote_timer_stop,
+            "timer_off" to R.string.remote_timer_off,
+            "note_placeholder" to R.string.remote_note_placeholder,
+            "note_add" to R.string.remote_note_add,
+            "note_clear" to R.string.remote_note_clear,
+            "notes_empty" to R.string.remote_notes_empty,
+            "daily_section" to R.string.daily_section,
+            "daily_hint" to R.string.remote_daily_hint,
+            "daily_placeholder" to R.string.daily_placeholder,
+            "daily_add" to R.string.daily_add,
+            "daily_enabled" to R.string.daily_enabled,
             "typed" to R.string.remote_typed,
             "opened" to R.string.remote_opened,
-            "timer_off" to R.string.remote_timer_off,
+            "failed" to R.string.remote_failed,
         )
     }
 }

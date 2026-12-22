@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.8.0:** your phone as a remote with typing, voice commands, a kitchen timer over any app, a Wi‑Fi QR code for guests, notes, a morning summary, profiles, screen time and internet radio. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.8.0)
+> **New in 0.8.1:** a redesigned phone remote with a power button, any time you like on the kitchen timer, and daily reminders over any app. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.8.1)
 
 <br>
 
@@ -198,7 +198,7 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
     <td valign="top">
       <img src="./assets/readme/icons/phoneremote.svg" width="48" alt="Phone remote icon"><br>
       <b>Your phone as a remote</b><br>
-      Back, Home, pause and volume, typing into the TV's search fields, your favorite apps. Works over YouTube or any app.
+      Power, Back, Home, pause and volume, typing into the TV's search fields, your favorite apps. Works over YouTube or any app.
     </td>
     <td valign="top">
       <img src="./assets/readme/icons/voicecmd.svg" width="48" alt="Voice commands icon"><br>
@@ -208,7 +208,7 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
     <td valign="top">
       <img src="./assets/readme/icons/timer.svg" width="48" alt="Kitchen timer icon"><br>
       <b>Kitchen timer</b><br>
-      1 minute to an hour. The countdown sits in a corner over any app, then a card and three beeps when the time is up.
+      1 minute to an hour, or any time up to a day from the phone. The countdown sits in a corner over any app, then a card and three beeps when the time is up.
     </td>
   </tr>
   <tr>
@@ -220,7 +220,7 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
     <td valign="top">
       <img src="./assets/readme/icons/notes.svg" width="48" alt="Notes icon"><br>
       <b>Notes and shopping list</b><br>
-      Add from the phone, by voice or with the remote. A paste becomes one note per line; tick them off on the TV.
+      Add from the phone, by voice or with the remote. A paste becomes one note per line; tick them off on the TV. Daily reminders, too: a card over any app at the same time every day.
     </td>
     <td valign="top">
       <img src="./assets/readme/icons/morning.svg" width="48" alt="Morning summary icon"><br>
@@ -428,7 +428,7 @@ No ads, no analytics, no crash reporting, no account, no Google services. Your s
 
 Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions are the minimum a launcher needs: listing installed apps, reading recommendation rows, reading pictures you choose from storage, asking Android to uninstall an app when you pick **Uninstall**, and installing a PavlovTV update after you confirm it. PavlovTV has no microphone permission: the TV's own voice input listens.
 
-**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar reminders, the kitchen timer and the sleep timer's warning over other apps, and at the end of the sleep timer asks Android to put the TV to sleep, as a short press of the power button does.
+**Remote buttons over other apps** are optional and off by default. They need an accessibility service, **PavlovTV buttons**, that you turn on yourself in the TV's Accessibility settings. It sees key presses only, keeps just the buttons you set and passes every other press through untouched; it cannot read the screen and sends nothing anywhere. Without it, your buttons work on the PavlovTV home screen. The same service draws calendar and daily reminders, the kitchen timer and the sleep timer's warning over other apps, and at the end of the sleep timer, or when you press power on the phone remote, asks Android to put the TV to sleep, as a short press of the power button does.
 
 **Typing from the phone** is a second, separate accessibility service, **PavlovTV typing**, also off until you turn it on. Putting text into another app's search field needs a service that can see that field, so it is kept apart from the buttons service, which stays blind to the screen. It does one thing: when you tap **Type on TV** on the phone page, it finds the field that has focus and puts your text in it. It reads nothing else and sends nothing anywhere.
 
@@ -633,9 +633,11 @@ The lock covers PavlovTV only: Google Assistant, the TV's own app list or a link
 <details>
 <summary><b>How do I use my phone as a remote?</b></summary>
 
-Quick settings → **Phone as a remote**, scan the QR code. The page has Back, Home, pause, rewind and volume, a box to type into the TV, the kitchen timer, your notes and your favorite apps. It keeps working while YouTube or any other app is open, and turns off when you press **Turn off**, when the TV goes to sleep, or after 30 minutes without use.
+Quick settings → **Phone as a remote**, scan the QR code. The page has power, Back, Home, pause, rewind and volume, a box to type into the TV, the kitchen timer with any time you like, your notes and daily reminders, and your favorite apps. It keeps working while YouTube or any other app is open, and turns off when you press **Turn off**, when the TV goes to sleep, or after 30 minutes without use.
 
-Back and Home need **PavlovTV buttons** in Accessibility; typing needs **PavlovTV typing**. If a TV app's own keyboard does not take the text, use **Search YouTube** or **Open** instead. Arrow keys from the phone need Android 13; on older TVs the page shows the other buttons only.
+Power asks twice before it puts the TV to sleep. Turning the TV back on takes its own remote: in standby the TV stops the page, so the phone can't reach it.
+
+Power, Back and Home need **PavlovTV buttons** in Accessibility; typing needs **PavlovTV typing**. If a TV app's own keyboard does not take the text, use **Search YouTube** or **Open** instead. Arrow keys from the phone need Android 13; on older TVs the page shows the other buttons only.
 </details>
 
 <details>
@@ -693,6 +695,7 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Kitchen timer over any app
 - [x] Wi‑Fi QR code for guests
 - [x] Notes and shopping list
+- [x] Daily reminders
 - [x] Morning summary
 - [x] Profiles
 - [x] Screen time

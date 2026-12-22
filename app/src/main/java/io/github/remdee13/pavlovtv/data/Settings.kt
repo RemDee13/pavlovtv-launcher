@@ -131,6 +131,8 @@ data class LauncherSettings(
     val notes: List<Note> = emptyList(),
     /** A notes button at the top of home while there are notes. */
     val showNotes: Boolean = true,
+    /** Cards at the same time every day ("pills at 21:00") over any app; need the buttons service. */
+    val dailyReminders: List<DailyReminder> = emptyList(),
     /** The first time PavlovTV comes up in the morning: weather, events, news and rates on one screen. */
     val morningSummary: Boolean = false,
     /** Home screens of the people who use this TV; empty until a second one is added. See [Profiles]. */

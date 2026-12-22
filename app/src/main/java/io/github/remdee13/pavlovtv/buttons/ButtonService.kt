@@ -11,12 +11,14 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Timer
 import io.github.remdee13.pavlovtv.MainActivity
 import io.github.remdee13.pavlovtv.R
 import io.github.remdee13.pavlovtv.data.AppLocale
+import io.github.remdee13.pavlovtv.data.DailyReminders
 import io.github.remdee13.pavlovtv.data.Reminders
 import io.github.remdee13.pavlovtv.graph
 import io.github.remdee13.pavlovtv.ui.theme.Palette
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -42,9 +45,10 @@ import java.time.ZonedDateTime
  * every key press before the app in front sees it; it keeps only the assigned ones and passes
  * everything else on untouched. It reads no screen content and sends nothing anywhere.
  *
- * While it is on, it also draws the two things that must reach the user over other apps: calendar
- * reminders (if turned on in Settings) and the sleep timer's last-minute warning; and, at the end
- * of the timer, puts the TV to sleep the way a short press of the power button does.
+ * While it is on, it also draws what must reach the user over other apps: calendar reminders (if
+ * turned on in Settings), the daily reminders, the kitchen timer and the sleep timer's last-minute
+ * warning; and, at the end of the sleep timer or from the phone remote's power button, puts the TV
+ * to sleep the way a short press of the power button does.
  * Runs on the app's main thread, like [MainActivity], so it can use [ButtonHub] directly.
  */
 class ButtonService : AccessibilityService() {
@@ -57,6 +61,8 @@ class ButtonService : AccessibilityService() {
     /** The key that cancelled the sleep timer: its release and repeats are ours too. */
     private var swallow: Int? = null
     private val reminders = Reminders()
+    /** Daily reminders already shown, by [DailyReminders.key]. */
+    private val dailyShown = LinkedHashSet<String>()
     /** The reminder on screen, to bring back after a short message covered it, and until when it stays. */
     private var reminderCard: Triple<String, String, String?>? = null
     private var reminderUntil = 0L
@@ -89,6 +95,7 @@ class ButtonService : AccessibilityService() {
         scope.launch { watchSleepTimer() }
         scope.launch { watchReminders() }
         scope.launch { watchKitchenTimer() }
+        scope.launch { watchDaily() }
     }
 
     override fun onDestroy() {
@@ -113,8 +120,8 @@ class ButtonService : AccessibilityService() {
         }
         // The last minute of the sleep timer: any button means "still watching".
         // A fresh press only: a key already held down when the warning came belongs to the app below.
-        // The kitchen timer rang: any button puts the card away.
-        if (showing == Showing.ALARM && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
+        // The kitchen timer rang, or a daily reminder came up: any button puts the card away.
+        if ((showing == Showing.ALARM || showing == Showing.DAILY) && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.keyCode !in POWER_KEYS) {
             swallow = event.keyCode
             hide()
             return true
@@ -200,21 +207,21 @@ class ButtonService : AccessibilityService() {
                 Palette.Warm,
                 hideAfter = ALARM_MS,
             )
-            scope?.launch { beep() }
+            scope?.launch { beep(Showing.ALARM, rounds = 3) }
         }
     }
 
-    /** Three short beeps, three times, while the card is up. Through the media volume: the TV may have no other. */
-    private suspend fun beep() {
+    /** Three short beeps, [rounds] times, while the card is up. Through the media volume: the TV may have no other. */
+    private suspend fun beep(kind: Showing, rounds: Int) {
         val tone = runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90) }.getOrNull() ?: return
         try {
-            repeat(3) { round ->
-                if (showing != Showing.ALARM) return
+            repeat(rounds) { round ->
+                if (showing != kind) return
                 repeat(3) {
                     tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 180)
                     delay(320)
                 }
-                if (round < 2) delay(BEEP_PAUSE_MS)
+                if (round < rounds - 1) delay(BEEP_PAUSE_MS)
             }
         } finally {
             tone.release()
@@ -236,11 +243,39 @@ class ButtonService : AccessibilityService() {
                             refreshJob = launch { quietly { graph.calendar.refresh(AppLocale.effectiveLanguage(this@ButtonService)) } }
                         }
                         // The sleep timer's warning keeps the corner; reminders wait for it to go.
-                        if (showing != Showing.SLEEP_WARNING && showing != Showing.ALARM) quietly { remind() }
+                        if (showing !in URGENT) quietly { remind() }
                     }
                     delay(CHECK_MS)
                 }
             }
+        }
+    }
+
+    /** Every half minute while the screen is on, as long as a daily reminder is on. */
+    private suspend fun watchDaily() {
+        graph.settings.flow.map { s -> s.dailyReminders.any { it.on } }.distinctUntilChanged().collectLatest { any ->
+            if (!any) return@collectLatest
+            while (true) {
+                if (getSystemService(PowerManager::class.java)?.isInteractive != false && showing !in URGENT) quietly { remindDaily() }
+                delay(CHECK_MS)
+            }
+        }
+    }
+
+    private fun remindDaily() {
+        val settings = graph.settings.current
+        val zone = ZoneId.systemDefault()
+        val now = LocalDateTime.now(zone)
+        val due = DailyReminders.due(settings.dailyReminders, now, zone, dailyShown)
+        val first = due.firstOrNull() ?: return
+        val locale = resources.configuration.locales[0]
+        val title = getString(R.string.daily_card_title, DailyReminders.clock(first.minute, settings.use24h, locale))
+        val text = due.joinToString(" · ") { it.text }
+        show(Showing.DAILY, title, text, getString(R.string.timer_done_hint), Palette.Accent, hideAfter = ALARM_MS)
+        if (showing == Showing.DAILY) {
+            due.forEach { dailyShown += DailyReminders.key(it, DailyReminders.occurrenceDay(it, now)) }
+            while (dailyShown.size > MAX_DAILY_SHOWN) dailyShown.remove(dailyShown.first())
+            scope?.launch { beep(Showing.DAILY, rounds = 1) }
         }
     }
 
@@ -287,6 +322,7 @@ class ButtonService : AccessibilityService() {
         val icon = when (kind) {
             Showing.REMINDER -> Icons.Outlined.Event
             Showing.ALARM -> Icons.Outlined.Timer
+            Showing.DAILY -> Icons.Outlined.Alarm
             else -> Icons.Outlined.Bedtime
         }
         card.show { OverlayMessage(icon, title, text, accent, hint) }
@@ -321,13 +357,15 @@ class ButtonService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    private enum class Showing { NONE, INFO, REMINDER, SLEEP_WARNING, ALARM }
+    private enum class Showing { NONE, INFO, REMINDER, SLEEP_WARNING, ALARM, DAILY }
 
     companion object {
         /** The running service, for the phone remote's Back and Home. Main thread only. */
         var current: ButtonService? = null
             private set
 
+        /** Cards that wait for the user: nothing else takes their place. */
+        private val URGENT = setOf(Showing.SLEEP_WARNING, Showing.ALARM, Showing.DAILY)
         private val POWER_KEYS = setOf(KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER, KeyEvent.KEYCODE_SLEEP, KeyEvent.KEYCODE_WAKEUP)
         private const val TICK_MS = 5_000L
         private const val CHECK_MS = 30_000L
@@ -336,5 +374,6 @@ class ButtonService : AccessibilityService() {
         private const val INFO_MS = 3_000L
         private const val ALARM_MS = 60_000L
         private const val BEEP_PAUSE_MS = 15_000L
+        private const val MAX_DAILY_SHOWN = 100
     }
 }
