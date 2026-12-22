@@ -39,6 +39,17 @@
     <string name="app_move_hint">← → mover · OK listo</string>
     <string name="app_hide">Ocultar app</string>
     <string name="app_info">Info de la app</string>
+    <string name="app_cover">Cambiar portada</string>
+    <string name="cover_title">Portada de %1$s</string>
+    <string name="cover_step3">3. Elige una imagen: será la portada de la app al instante</string>
+    <string name="cover_page_hint">Elige una imagen para %1$s. La TV la recorta a 16:9 por el centro.</string>
+    <string name="cover_page_choose">Elegir imagen</string>
+    <string name="cover_page_done">¡Listo! La portada ya está en la TV.</string>
+    <string name="cover_favorites">O una de tus imágenes favoritas</string>
+    <string name="cover_no_favorites">Aún no hay imágenes favoritas. Aquí aparecen los fondos que guardas con el corazón.</string>
+    <string name="cover_saved">Portada guardada</string>
+    <string name="cover_failed">No se pudo usar esta imagen</string>
+    <string name="cover_reset">Volver a la portada de la app</string>
     <string name="app_uninstall">Desinstalar</string>
     <string name="app_launch_failed">No se pudo abrir esta app</string>
 

@@ -1,6 +1,6 @@
 <p>PavlovTV is an open-source home screen for Android TV and Google TV. No ads, no account, no analytics.</p>
 <ul>
-<li>Favorites, all apps and recommendation rows (“continue watching”), with a move mode for the remote</li>
+<li>Favorites, all apps and recommendation rows (“continue watching”), with a move mode for the remote and your own tile covers</li>
 <li>Weather on a live sky, a world clock, sun, moon, tides and air quality</li>
 <li>News by topic or from any site, YouTube channel or RSS feed, with a reader on the TV</li>
 <li>Rates and stocks with charts</li>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -34,6 +35,8 @@ class AppOptionsActions(
     val hide: () -> Unit,
     val info: () -> Unit,
     val uninstall: () -> Unit,
+    /** A picture of the user's own in place of the app's banner. */
+    val cover: () -> Unit,
     /** Needs the PIN to take the lock off; null when no parental PIN is set. */
     val toggleLock: (() -> Unit)? = null,
 )
@@ -65,6 +68,7 @@ fun AppOptionsDialog(
                 Text("${favoriteIndex + 1} / $favoriteCount", style = Type.small, color = Palette.TextSecondary)
             }
         }
+        GlassButton(stringResource(R.string.app_cover), { actions.cover(); onDismiss() }, icon = Icons.Outlined.Image)
         actions.toggleLock?.let { toggle ->
             GlassButton(
                 stringResource(if (locked) R.string.app_unlock else R.string.app_lock),

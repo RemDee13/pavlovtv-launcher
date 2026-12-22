@@ -34,7 +34,7 @@
 It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
-> **New in 0.8.1:** a redesigned phone remote with a power button, any time you like on the kitchen timer, and daily reminders over any app. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.8.1)
+> **New in 0.8.2:** your own covers for app tiles, from your phone or your favorite pictures. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.8.2)
 
 <br>
 
@@ -89,7 +89,7 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
     <td valign="top">
       <img src="./assets/readme/icons/move.svg" width="48" alt="Move mode icon"><br>
       <b>Move mode</b><br>
-      Pick up a tile and slide it along the row with ← →. Hide apps you never open.
+      Pick up a tile and slide it along the row with ← →. Give it your own cover, or hide apps you never open.
     </td>
   </tr>
   <tr>
@@ -384,7 +384,7 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | Press | What happens |
 |---|---|
 | **OK** on a tile | Opens the app |
-| **Hold OK** on a tile | Menu: add to favorites, move, hide, app info, uninstall |
+| **Hold OK** on a tile | Menu: add to favorites, move, change cover, hide, app info, uninstall |
 | **← →** in Move mode | Slides the tile along the row, as far as you want |
 | **OK** or **Back** in Move mode | Drops the tile in its new place |
 | **⏻ switches** in the top bar | Quick settings: the sleep and kitchen timers, Wi-Fi, remotes and Bluetooth, picture and sound, the phone remote, radio, notes, guest Wi‑Fi and screen time. With a timer running, it shows the minutes left |
@@ -555,6 +555,13 @@ Yes. Press the heart at the top of the home screen to save the wallpaper to **Fa
 </details>
 
 <details>
+<summary><b>Can I put my own picture on an app tile?</b></summary>
+
+Yes. Hold OK on the tile and choose **Change cover**. Scan the QR code and pick a picture on your phone, or choose one of your favorite pictures right on the TV. It is cropped to the tile's 16:9 around the middle and kept on the TV; the phone remote shows it too. **Use the app's own cover** in the same window puts the original back.
+
+</details>
+
+<details>
 <summary><b>Can I switch to HDMI or AV from PavlovTV?</b></summary>
 
 Yes, on TVs (not on TV boxes). The **Inputs** row at the bottom of the home screen has a button for the tuner, every HDMI port and AV, with the names you gave them in the TV settings. **All inputs** opens the TV's own input list. You can hide the row in Settings → Home screen.
@@ -696,6 +703,7 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 - [x] Wi‑Fi QR code for guests
 - [x] Notes and shopping list
 - [x] Daily reminders
+- [x] Your own covers for app tiles
 - [x] Morning summary
 - [x] Profiles
 - [x] Screen time

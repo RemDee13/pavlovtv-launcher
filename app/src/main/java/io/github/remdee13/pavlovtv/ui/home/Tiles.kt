@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.SettingsInputComposite
 import androidx.compose.material.icons.outlined.SettingsInputHdmi
 import androidx.compose.material.icons.outlined.SettingsInputSvideo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -55,6 +56,7 @@ import io.github.remdee13.pavlovtv.data.AppEntry
 import io.github.remdee13.pavlovtv.data.InputKind
 import io.github.remdee13.pavlovtv.data.TvSource
 import io.github.remdee13.pavlovtv.data.RecProgram
+import io.github.remdee13.pavlovtv.graph
 import io.github.remdee13.pavlovtv.ui.components.GlassCard
 import io.github.remdee13.pavlovtv.ui.theme.Palette
 import io.github.remdee13.pavlovtv.ui.theme.Type
@@ -86,7 +88,9 @@ fun AppTile(
     val bannerW = with(density) { width.roundToPx() }
     val bannerH = with(density) { (width * 9f / 16f).roundToPx() }
     val iconPx = with(density) { 48.dp.roundToPx() }
-    val visual by produceState(cache.peek(app.key), app.key) {
+    // A new cover from the phone or the favorites shows without leaving the screen.
+    val coverVersion = LocalContext.current.graph.covers.versions.collectAsState().value[app.key]
+    val visual by produceState(cache.peek(app), app.key, coverVersion) {
         value = cache.load(app, bannerW, bannerH, iconPx)
     }
     var focused by remember { mutableStateOf(false) }

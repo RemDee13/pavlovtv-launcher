@@ -91,6 +91,7 @@ import io.github.remdee13.pavlovtv.ui.LauncherViewModel
 import io.github.remdee13.pavlovtv.ui.components.FocusMemory
 import io.github.remdee13.pavlovtv.ui.components.ScreenLayer
 import io.github.remdee13.pavlovtv.ui.home.AppOptionsActions
+import io.github.remdee13.pavlovtv.ui.home.AppCoverDialog
 import io.github.remdee13.pavlovtv.ui.home.AppOptionsDialog
 import io.github.remdee13.pavlovtv.ui.home.AppVisualCache
 import io.github.remdee13.pavlovtv.ui.home.HomeActions
@@ -163,7 +164,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        visuals = AppVisualCache(applicationContext)
+        visuals = AppVisualCache(applicationContext, applicationContext.graph.covers)
         setContent {
             PavlovTheme {
                 CompositionLocalProvider(LocalAppVisuals provides visuals) {
@@ -228,6 +229,8 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
         mutableStateOf<Layer?>(SettingsPage.entries.firstOrNull { it.name == reopen }?.let { Layer.Settings(it) })
     }
     var appOptions by remember { mutableStateOf<AppEntry?>(null) }
+    /** The app whose tile is getting a cover of the user's own. */
+    var coverFor by remember { mutableStateOf<AppEntry?>(null) }
     // Key of the favorite being moved along its row, if any.
     var moving by remember { mutableStateOf<String?>(null) }
     var allAppsRequest by remember { mutableIntStateOf(0) }
@@ -244,6 +247,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
         homePressed.collect {
             layer = null
             appOptions = null
+            coverFor = null
             moving = null
             pinRequest = null
             listState.animateScrollToItem(0)
@@ -621,6 +625,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                         },
                         hide = { vm.hide(app) },
                         info = { graph.apps.openAppInfo(activity, app) },
+                        cover = { coverFor = app },
                         uninstall = { graph.apps.uninstall(activity, app) },
                         toggleLock = if (settings.pinHash == null) null else {
                             {
@@ -638,6 +643,7 @@ private fun Root(vm: LauncherViewModel, homePressed: SharedFlow<Unit>) {
                 )
               }
             }
+            coverFor?.let { app -> AppCoverDialog(app, onDismiss = { coverFor = null }) }
             pinRequest?.let { request ->
                 PinDialog(
                     settings.pinHash,

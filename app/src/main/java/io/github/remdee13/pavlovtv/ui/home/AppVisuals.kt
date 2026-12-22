@@ -8,22 +8,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import io.github.remdee13.pavlovtv.data.AppCovers
 import io.github.remdee13.pavlovtv.data.AppEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class AppVisual(val banner: ImageBitmap?, val icon: ImageBitmap?, val tint: Color)
 
-/** Decoded TV banners / icons, kept in a small memory cache (1 GB TVs!). */
-class AppVisualCache(private val context: Context) {
+/**
+ * Decoded TV banners / icons, kept in a small memory cache (1 GB TVs!). A cover the user chose
+ * ([AppCovers]) comes first; its save time is part of the cache key, so a new one shows at once.
+ */
+class AppVisualCache(private val context: Context, private val covers: AppCovers) {
     private val cache = object : LruCache<String, Pair<AppVisual, Int>>(10 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Pair<AppVisual, Int>): Int = value.second
     }
 
-    fun peek(key: String): AppVisual? = cache.get(key)?.first
+    private fun cacheKey(app: AppEntry) = "${app.key}|${covers.version(app.key)}"
+
+    fun peek(app: AppEntry): AppVisual? = cache.get(cacheKey(app))?.first
 
     suspend fun load(app: AppEntry, bannerWidth: Int, bannerHeight: Int, iconSize: Int): AppVisual = withContext(Dispatchers.IO) {
-        peek(app.key)?.let { return@withContext it }
+        val key = cacheKey(app)
+        cache.get(key)?.first?.let { return@withContext it }
+        covers.load(app.key, bannerWidth, bannerHeight)?.let { cover ->
+            val visual = AppVisual(cover.asImageBitmap(), null, Color(0xFF2A3446))
+            cache.put(key, visual to cover.byteCount + 64)
+            return@withContext visual
+        }
         val pm = context.packageManager
         val info = runCatching { pm.getActivityInfo(app.component, 0) }.getOrNull()
         val bannerDrawable = info?.let { runCatching { it.loadBanner(pm) }.getOrNull() }
@@ -38,7 +50,7 @@ class AppVisualCache(private val context: Context) {
         val tint = iconBitmap?.let(::tintOf) ?: Color(0xFF2A3446)
         val visual = AppVisual(banner?.asImageBitmap(), iconBitmap?.asImageBitmap(), tint)
         val bytes = (banner?.byteCount ?: 0) + (iconBitmap?.byteCount ?: 0) + 64
-        cache.put(app.key, visual to bytes)
+        cache.put(key, visual to bytes)
         visual
     }
 

@@ -39,6 +39,17 @@
     <string name="app_move_hint">← → verschieben · OK fertig</string>
     <string name="app_hide">App ausblenden</string>
     <string name="app_info">App-Info</string>
+    <string name="app_cover">Cover ändern</string>
+    <string name="cover_title">Cover für %1$s</string>
+    <string name="cover_step3">3. Wähle ein Bild: Es wird sofort zur Kachel der App</string>
+    <string name="cover_page_hint">Wähle ein Bild für %1$s. Der TV schneidet es mittig auf 16:9 zu.</string>
+    <string name="cover_page_choose">Bild wählen</string>
+    <string name="cover_page_done">Fertig! Das Cover ist auf dem TV.</string>
+    <string name="cover_favorites">Oder eines deiner Lieblingsbilder</string>
+    <string name="cover_no_favorites">Noch keine Lieblingsbilder. Hier erscheinen Hintergründe, die du mit dem Herz speicherst.</string>
+    <string name="cover_saved">Cover gespeichert</string>
+    <string name="cover_failed">Dieses Bild ließ sich nicht verwenden</string>
+    <string name="cover_reset">Cover der App verwenden</string>
     <string name="app_uninstall">Deinstallieren</string>
     <string name="app_launch_failed">Diese App konnte nicht geöffnet werden</string>
 

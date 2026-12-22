@@ -39,6 +39,17 @@
     <string name="app_move_hint">← → déplacer · OK terminé</string>
     <string name="app_hide">Masquer l\'appli</string>
     <string name="app_info">Infos sur l\'appli</string>
+    <string name="app_cover">Changer la couverture</string>
+    <string name="cover_title">Couverture de %1$s</string>
+    <string name="cover_step3">3. Choisissez une image : elle devient tout de suite la vignette de l\'app</string>
+    <string name="cover_page_hint">Choisissez une image pour %1$s. La TV la recadre en 16:9 au centre.</string>
+    <string name="cover_page_choose">Choisir une image</string>
+    <string name="cover_page_done">C\'est fait ! La couverture est sur la TV.</string>
+    <string name="cover_favorites">Ou une de vos images favorites</string>
+    <string name="cover_no_favorites">Pas encore d\'images favorites. Les fonds d\'écran gardés avec le cœur apparaissent ici.</string>
+    <string name="cover_saved">Couverture enregistrée</string>
+    <string name="cover_failed">Impossible d\'utiliser cette image</string>
+    <string name="cover_reset">Revenir à la couverture de l\'app</string>
     <string name="app_uninstall">Désinstaller</string>
     <string name="app_launch_failed">Impossible d\'ouvrir cette appli</string>
 

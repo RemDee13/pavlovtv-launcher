@@ -40,6 +40,17 @@
     <string name="app_move_hint">← → move · OK done</string>
     <string name="app_hide">Hide app</string>
     <string name="app_info">App info</string>
+    <string name="app_cover">Change cover</string>
+    <string name="cover_title">Cover for %1$s</string>
+    <string name="cover_step3">3. Pick a picture: it becomes this app\'s tile right away</string>
+    <string name="cover_page_hint">Pick a picture for %1$s. The TV crops it to 16:9 around the middle.</string>
+    <string name="cover_page_choose">Choose a picture</string>
+    <string name="cover_page_done">Done! The cover is on the TV.</string>
+    <string name="cover_favorites">Or one of your favorite pictures</string>
+    <string name="cover_no_favorites">No favorite pictures yet. Wallpapers you save with the heart show up here.</string>
+    <string name="cover_saved">Cover saved</string>
+    <string name="cover_failed">Couldn\'t use this picture</string>
+    <string name="cover_reset">Use the app\'s own cover</string>
     <string name="app_uninstall">Uninstall</string>
     <string name="app_launch_failed">Could not open this app</string>
 

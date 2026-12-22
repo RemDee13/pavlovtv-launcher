@@ -39,6 +39,17 @@
     <string name="app_move_hint">← → двигать · OK готово</string>
     <string name="app_hide">Скрыть приложение</string>
     <string name="app_info">О приложении</string>
+    <string name="app_cover">Сменить обложку</string>
+    <string name="cover_title">Обложка для %1$s</string>
+    <string name="cover_step3">3. Выберите картинку: она сразу станет плиткой приложения</string>
+    <string name="cover_page_hint">Выберите картинку для %1$s. ТВ обрежет её до 16:9 по центру.</string>
+    <string name="cover_page_choose">Выбрать картинку</string>
+    <string name="cover_page_done">Готово! Обложка уже на ТВ.</string>
+    <string name="cover_favorites">Или одна из избранных картинок</string>
+    <string name="cover_no_favorites">Избранных картинок пока нет. Здесь появятся обои, сохранённые сердечком.</string>
+    <string name="cover_saved">Обложка сохранена</string>
+    <string name="cover_failed">Не получилось использовать эту картинку</string>
+    <string name="cover_reset">Вернуть обложку приложения</string>
     <string name="app_uninstall">Удалить</string>
     <string name="app_launch_failed">Не удалось открыть приложение</string>
 

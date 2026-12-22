@@ -39,6 +39,17 @@
     <string name="app_move_hint">← → taşı · OK bitti</string>
     <string name="app_hide">Uygulamayı gizle</string>
     <string name="app_info">Uygulama bilgisi</string>
+    <string name="app_cover">Kapağı değiştir</string>
+    <string name="cover_title">%1$s kapağı</string>
+    <string name="cover_step3">3. Bir resim seçin: hemen uygulamanın kutucuğu olur</string>
+    <string name="cover_page_hint">%1$s için bir resim seçin. TV onu ortadan 16:9 olarak kırpar.</string>
+    <string name="cover_page_choose">Resim seç</string>
+    <string name="cover_page_done">Tamam! Kapak TV\'de.</string>
+    <string name="cover_favorites">Ya da favori resimlerinizden biri</string>
+    <string name="cover_no_favorites">Henüz favori resim yok. Kalp ile kaydettiğiniz duvar kâğıtları burada görünür.</string>
+    <string name="cover_saved">Kapak kaydedildi</string>
+    <string name="cover_failed">Bu resim kullanılamadı</string>
+    <string name="cover_reset">Uygulamanın kendi kapağı</string>
     <string name="app_uninstall">Yüklemeyi kaldır</string>
     <string name="app_launch_failed">Bu uygulama açılamadı</string>
 

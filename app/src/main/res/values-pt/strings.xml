@@ -39,6 +39,17 @@
     <string name="app_move_hint">← → mover · OK concluir</string>
     <string name="app_hide">Ocultar app</string>
     <string name="app_info">Informações do app</string>
+    <string name="app_cover">Trocar capa</string>
+    <string name="cover_title">Capa de %1$s</string>
+    <string name="cover_step3">3. Escolha uma imagem: ela vira o bloco do app na hora</string>
+    <string name="cover_page_hint">Escolha uma imagem para %1$s. A TV corta em 16:9 pelo centro.</string>
+    <string name="cover_page_choose">Escolher imagem</string>
+    <string name="cover_page_done">Pronto! A capa já está na TV.</string>
+    <string name="cover_favorites">Ou uma das suas imagens favoritas</string>
+    <string name="cover_no_favorites">Ainda não há imagens favoritas. Os papéis de parede salvos com o coração aparecem aqui.</string>
+    <string name="cover_saved">Capa salva</string>
+    <string name="cover_failed">Não deu para usar esta imagem</string>
+    <string name="cover_reset">Voltar à capa do app</string>
     <string name="app_uninstall">Desinstalar</string>
     <string name="app_launch_failed">Não foi possível abrir este app</string>
 

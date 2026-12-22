@@ -6,6 +6,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import io.github.remdee13.pavlovtv.data.AppCovers
 import io.github.remdee13.pavlovtv.data.AppRepository
 import io.github.remdee13.pavlovtv.data.ArticleRepository
 import io.github.remdee13.pavlovtv.data.CalendarRepository
@@ -77,6 +78,7 @@ class Graph(app: Application) {
     val rates = RatesRepository(http, scope)
     val recommendations = RecommendationsRepository(app)
     val photos = PhotoLibrary(app)
+    val covers = AppCovers(app)
     val imageFeeds = ImageFeeds(app, http)
     val wallpaper = WallpaperRepository(app, imageFeeds, photos, http, settings, scope)
     val updates = UpdateRepository(app, http, scope)

@@ -76,7 +76,7 @@ fun UploadDialog(onDismiss: () -> Unit, onUploaded: (File) -> Unit) {
             done = context.getString(R.string.upload_page_done),
             failed = context.getString(R.string.upload_page_failed),
         )
-        val server = UploadServer(context.graph.photos, text) { file ->
+        val server = UploadServer(text, save = context.graph.photos::importBytes) { file ->
             scope.launch {
                 received++
                 onUploaded(file)

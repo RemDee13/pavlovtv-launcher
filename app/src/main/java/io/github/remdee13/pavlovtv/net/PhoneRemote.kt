@@ -56,7 +56,7 @@ import java.io.ByteArrayOutputStream
 class PhoneRemote(private val context: Context, private val graph: Graph, private val scope: CoroutineScope) {
     private var server: LanServer? = null
     private var idle: Job? = null
-    /** App pictures for the phone, as data URIs, while the page runs. */
+    /** App pictures for the phone, as data URIs, while the page runs; by key and cover version. */
     private val art = mutableMapOf<String, Art?>()
 
     private class Art(val uri: String, val wide: Boolean)
@@ -289,15 +289,16 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         val byKey = all.associateBy { it.key }
         val keys = s.favorites ?: all.filter { it.isTv }.take(DEFAULT_APPS).map { it.key }
         val list = keys.mapNotNull { byKey[it] }.filter { it.key !in s.hidden && !locked(s, it.packageName) }
-        val missing = list.filter { it.key !in art }
+        fun artKey(app: AppEntry) = "${app.key}|${graph.covers.version(app.key)}"
+        val missing = list.filter { artKey(it) !in art }
         if (missing.isNotEmpty()) {
-            val drawn = withContext(Dispatchers.IO) { missing.associate { it.key to runCatching { draw(it) }.getOrNull() } }
+            val drawn = withContext(Dispatchers.IO) { missing.associate { artKey(it) to runCatching { draw(it) }.getOrNull() } }
             art.putAll(drawn)
         }
         return JsonArray(
             list.map { app ->
                 val fields = mutableMapOf<String, JsonElement>("key" to JsonPrimitive(app.key), "label" to JsonPrimitive(app.label))
-                art[app.key]?.let {
+                art[artKey(app)]?.let {
                     fields["art"] = JsonPrimitive(it.uri)
                     fields["wide"] = JsonPrimitive(it.wide)
                 }
@@ -306,8 +307,9 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         )
     }
 
-    /** The app's TV banner, or its icon when it has none, small enough to send with the list. */
+    /** The user's cover, the app's TV banner, or its icon when it has neither, small enough to send with the list. */
     private fun draw(app: AppEntry): Art? {
+        graph.covers.load(app.key, BANNER_W, BANNER_H)?.let { return Art(encode(it, Bitmap.CompressFormat.JPEG, "image/jpeg"), wide = true) }
         val pm = context.packageManager
         val info = runCatching { pm.getActivityInfo(app.component, 0) }.getOrNull()
         val banner = info?.let { runCatching { it.loadBanner(pm) }.getOrNull() }

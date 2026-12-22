@@ -12,18 +12,20 @@ data class UploadPageText(val title: String, val hint: String, val choose: Strin
 
 /**
  * "Send a photo from your phone": the phone page shrinks pictures in the browser and
- * POSTs the JPEG bytes to the TV, which saves them in the photo library.
+ * POSTs the JPEG bytes to the TV, which [save]s them: in the photo library, or as an app's cover.
+ * [multiple] lets the phone pick several pictures at once.
  */
 class UploadServer(
-    private val library: PhotoLibrary,
     private val text: UploadPageText,
+    private val multiple: Boolean = true,
+    private val save: suspend (ByteArray) -> File?,
     private val onUploaded: (File) -> Unit,
 ) {
     private val server = LanServer(MAX_UPLOAD) { request ->
         when {
             request.method == "GET" && request.path == "" -> Response.html(page())
             request.method == "POST" && request.path == "upload" -> {
-                val file = library.importBytes(request.body)
+                val file = save(request.body)
                 if (file != null) {
                     onUploaded(file)
                     Response.text(200, "ok")
@@ -45,7 +47,7 @@ class UploadServer(
 <title>${esc(text.title)}</title>
 <style>${LanServer.PAGE_STYLE}</style></head><body><div class="card">
 <h1>${esc(text.title)}</h1><p>${esc(text.hint)}</p>
-<label>${esc(text.choose)}<input id="f" type="file" accept="image/*" multiple hidden></label>
+<label>${esc(text.choose)}<input id="f" type="file" accept="image/*"${if (multiple) " multiple" else ""} hidden></label>
 <div id="s"></div></div>
 <script>
 const f=document.getElementById('f'),s=document.getElementById('s');
