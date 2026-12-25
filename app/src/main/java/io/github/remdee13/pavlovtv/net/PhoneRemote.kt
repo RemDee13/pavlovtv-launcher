@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
+import android.util.Log
 import android.view.KeyEvent
 import androidx.core.graphics.drawable.toBitmap
 import io.github.remdee13.pavlovtv.Graph
@@ -56,12 +57,13 @@ import java.io.File
  * the phones that had the old one. Apps under the parental lock are neither listed nor opened, and
  * links one of them would take are refused: those need the PIN on the TV.
  *
- * Buttons go through [TvRemote] once the user has paired it. Before that, or on a TV without
- * Google's remote service, [ButtonService] and the media keys do what Android lets them.
+ * Arrows and OK work inside PavlovTV by themselves ([OwnKeys]). In other apps they need the TV's
+ * debugging ([AdbLink]), which is up to the user; from Android 13 on, [ButtonService] will do.
+ * Volume, playback, Back and Home work everywhere, the way Android lets any app do them.
  */
 class PhoneRemote(private val context: Context, private val graph: Graph, private val scope: CoroutineScope) {
     private val store = PhoneRemoteStore(context)
-    private val tv = TvRemote(File(context.noBackupFilesDir, "tvremote"), scope)
+    private val adb = AdbLink(File(context.noBackupFilesDir, "adb"), scope, context.applicationInfo.sourceDir) { Log.i("PavlovTV", it) }
     @Volatile private var server: LanServer? = null
     private var name: LanName? = null
     private var starting: Job? = null
@@ -86,6 +88,9 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
     /** When the app starts, and so when the TV does: carries on if the user has it on. */
     fun resume() {
         if (store.enabled) start()
+        // 0.9.0 kept a certificate for Google's remote service here, which turned out to refuse
+        // the apps on the TV itself.
+        scope.launch(Dispatchers.IO) { File(context.noBackupFilesDir, "tvremote").deleteRecursively() }
     }
 
     /** Turns the remote on, for good. Main thread. */
@@ -149,8 +154,7 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
     private fun rest() {
         idle?.cancel()
         idle = null
-        // Hanging up an encrypted link sends a goodbye, which Android forbids on the main thread.
-        scope.launch(Dispatchers.IO) { tv.close() }
+        scope.launch(Dispatchers.IO) { adb.close() }
         art.clear()
     }
 
@@ -179,16 +183,8 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
                 request.method == "GET" && request.path == "daily" -> Response.json(daily(graph.settings.current).toString())
                 request.method != "POST" -> Response.text(404, "not found")
                 request.path == "key" -> answer(key(body))
-                request.path == "pair" -> answer(if (tv.beginPairing()) Outcome.OK else Outcome.NO_CODE)
-                request.path == "pair-code" -> answer(
-                    when (tv.finishPairing(body)) {
-                        TvRemote.Pairing.DONE -> Outcome.OK
-                        TvRemote.Pairing.WRONG_CODE -> Outcome.WRONG_CODE
-                        TvRemote.Pairing.FAILED -> Outcome.NO_CODE
-                    },
-                )
-                request.path == "pair-cancel" -> {
-                    tv.cancelPairing()
+                request.path == "allow" -> {
+                    adb.ask()
                     answer(Outcome.OK)
                 }
                 request.path == "type" -> answer(type(body))
@@ -236,9 +232,8 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         NEEDS_TYPING(R.string.remote_needs_typing),
         NO_FIELD(R.string.remote_no_field),
         LOCKED(R.string.remote_locked),
-        NEEDS_PAIRING(R.string.remote_needs_pairing),
-        WRONG_CODE(R.string.remote_wrong_code),
-        NO_CODE(R.string.remote_no_code),
+        NEEDS_DEBUGGING(R.string.remote_needs_debugging),
+        KEYBOARD(R.string.remote_keyboard),
         FAILED(R.string.remote_failed),
     }
 
@@ -251,12 +246,17 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
 
     /** What the page needs to know every few seconds; asking also tells it the TV is there. */
     private suspend fun state(): JsonObject {
-        val link = tv.link()
-        scope.launch { tv.warmUp() }
-        val arrows = when {
-            link == TvRemote.Link.PAIRED || (dpad && ButtonService.current != null) -> "ready"
-            link == TvRemote.Link.UNPAIRED -> "pair"
-            else -> "none"
+        val arrows = if (OwnKeys.window() != null) {
+            "ready"
+        } else {
+            val link = adb.state()
+            scope.launch { adb.warmUp() }
+            when {
+                link == AdbLink.State.READY || (dpad && ButtonService.current != null) -> "ready"
+                link == AdbLink.State.ASK -> "ask"
+                link == AdbLink.State.ASKING -> "asking"
+                else -> "off"
+            }
         }
         return JsonObject(
             mapOf(
@@ -274,26 +274,40 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         // A reminder or a timer on the TV waits for "any button": this one counts.
         if (name != "power" && name != "ok-up" && ButtonService.current?.answerCard() == true) return Outcome.OK
         if (name == "input") return if (graph.inputs.openPicker(context)) Outcome.OK else Outcome.FAILED
-        KEYS[name]?.let { code ->
-            val press = when (name) {
-                "ok-down" -> TvRemote.Press.DOWN
-                "ok-up" -> TvRemote.Press.UP
-                else -> TvRemote.Press.SHORT
-            }
-            val done = tv.press(code, press)
-            release?.cancel()
-            // The phone may lose the network with OK held down: the TV must not hold it forever.
-            if (done && press == TvRemote.Press.DOWN) release = scope.launch {
-                delay(MAX_HOLD_MS)
-                tv.press(code, TvRemote.Press.UP)
-            }
-            if (done) return Outcome.OK
+        // Only a real power button wakes the TV up.
+        if (name == "power" && !awake()) return if (adb.press(KeyEvent.KEYCODE_WAKEUP, Press.SHORT)) Outcome.OK else Outcome.FAILED
+        val code = KEYS[name] ?: return Outcome.FAILED
+        val press = when (name) {
+            "ok-down" -> Press.DOWN
+            "ok-up" -> Press.UP
+            else -> Press.SHORT
         }
-        return keyWithoutTv(name)
+        if (name !in ARROWS) {
+            if (name == "back" && OwnKeys.press(code, press)) return Outcome.OK
+            val done = plainKey(name)
+            return if (done == Outcome.OK || !adb.press(code, press)) done else Outcome.OK
+        }
+        val done = navigate(code, press)
+        release?.cancel()
+        // The phone may lose the network with OK held down: the TV must not hold it forever.
+        if (done && press == Press.DOWN) release = scope.launch(Dispatchers.Main) {
+            delay(MAX_HOLD_MS)
+            navigate(code, Press.UP)
+        }
+        return when {
+            done || press == Press.UP -> Outcome.OK
+            // Our own text field with the TV's keyboard over it: there is a better way to type.
+            OwnKeys.window() != null -> Outcome.KEYBOARD
+            // Allowed, and yet it did not work.
+            adb.state() == AdbLink.State.READY -> Outcome.FAILED
+            else -> plainKey(name)
+        }
     }
 
-    /** What Android lets an app do on its own, without the TV's remote service. */
-    private fun keyWithoutTv(name: String): Outcome {
+    private suspend fun navigate(code: Int, press: Press) = OwnKeys.press(code, press) || adb.press(code, press)
+
+    /** What Android lets any app do, whatever is on the screen. */
+    private fun plainKey(name: String): Outcome {
         val audio = context.getSystemService(AudioManager::class.java) ?: return Outcome.FAILED
         fun media(code: Int): Outcome {
             val time = SystemClock.uptimeMillis()
@@ -311,7 +325,11 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         }
         return when (name) {
             "back" -> global(AccessibilityService.GLOBAL_ACTION_BACK)
-            "home" -> global(AccessibilityService.GLOBAL_ACTION_HOME)
+            "home" -> when {
+                ButtonService.current != null -> global(AccessibilityService.GLOBAL_ACTION_HOME)
+                OwnKeys.window() != null -> start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+                else -> Outcome.NEEDS_BUTTONS
+            }
             "playpause" -> media(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             "rewind" -> media(KeyEvent.KEYCODE_MEDIA_REWIND)
             "forward" -> media(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
@@ -321,11 +339,11 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
             // Standby, as a short press of the power button.
             "power" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) else Outcome.FAILED
             // Arrows and OK through the service exist from Android 13 only, and without holding.
-            "up" -> if (dpad) global(GLOBAL_ACTION_DPAD_UP) else Outcome.NEEDS_PAIRING
-            "down" -> if (dpad) global(GLOBAL_ACTION_DPAD_DOWN) else Outcome.NEEDS_PAIRING
-            "left" -> if (dpad) global(GLOBAL_ACTION_DPAD_LEFT) else Outcome.NEEDS_PAIRING
-            "right" -> if (dpad) global(GLOBAL_ACTION_DPAD_RIGHT) else Outcome.NEEDS_PAIRING
-            "ok", "ok-down" -> if (dpad) global(GLOBAL_ACTION_DPAD_CENTER) else Outcome.NEEDS_PAIRING
+            "up" -> if (dpad) global(GLOBAL_ACTION_DPAD_UP) else Outcome.NEEDS_DEBUGGING
+            "down" -> if (dpad) global(GLOBAL_ACTION_DPAD_DOWN) else Outcome.NEEDS_DEBUGGING
+            "left" -> if (dpad) global(GLOBAL_ACTION_DPAD_LEFT) else Outcome.NEEDS_DEBUGGING
+            "right" -> if (dpad) global(GLOBAL_ACTION_DPAD_RIGHT) else Outcome.NEEDS_DEBUGGING
+            "ok", "ok-down" -> if (dpad) global(GLOBAL_ACTION_DPAD_CENTER) else Outcome.NEEDS_DEBUGGING
             "ok-up" -> Outcome.OK
             else -> Outcome.FAILED
         }
@@ -551,6 +569,9 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
         const val GLOBAL_ACTION_DPAD_RIGHT = 19
         const val GLOBAL_ACTION_DPAD_CENTER = 20
 
+        /** What only a real remote can press in another app. */
+        val ARROWS = setOf("up", "down", "left", "right", "ok", "ok-down", "ok-up")
+
         /** The page's buttons as remote keys. */
         val KEYS = mapOf(
             "up" to KeyEvent.KEYCODE_DPAD_UP,
@@ -583,13 +604,12 @@ class PhoneRemote(private val context: Context, private val graph: Graph, privat
             "offline" to R.string.remote_offline,
             "waiting" to R.string.remote_waiting,
             "gone" to R.string.remote_gone,
-            "no_arrows" to R.string.remote_no_arrows,
-            "pair_title" to R.string.remote_pair_title,
-            "pair_text" to R.string.remote_pair_text,
-            "pair_show" to R.string.remote_pair_show,
-            "pair_code" to R.string.remote_pair_code,
-            "pair_done" to R.string.remote_pair_done,
-            "pair_again" to R.string.remote_pair_again,
+            "arrows_title" to R.string.remote_arrows_title,
+            "arrows_ask" to R.string.remote_arrows_ask,
+            "arrows_ask_button" to R.string.remote_arrows_ask_button,
+            "arrows_asking" to R.string.remote_arrows_asking,
+            "arrows_done" to R.string.remote_arrows_done,
+            "arrows_off" to R.string.remote_arrows_off,
             "add_title" to R.string.remote_add_title,
             "add_iphone" to R.string.remote_add_iphone,
             "add_android" to R.string.remote_add_android,

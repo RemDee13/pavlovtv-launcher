@@ -1,0 +1,4 @@
+• Phone remote: arrows and OK work in PavlovTV right away, with nothing to connect
+• In other apps they work through the TV's debugging, if you want it: the page shows how
+• The code from the TV is gone: Google's remote service turned out to refuse apps on the TV itself
+• Installing PavlovTV needs no computer and no developer mode

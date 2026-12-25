@@ -102,17 +102,14 @@ section[hidden]{display:none}
 .key svg.i{width:26px;height:26px}
 .pill.on{background:var(--glass-hi);transform:scale(.96)}
 .key.on{background:rgba(138,180,255,.3)}
-/* Until the arrows are paired, their place is taken by what to do about it. */
+/* Where the arrows cannot work yet, their place is taken by what to do about it. */
 .card{width:100%;max-width:340px;padding:22px 20px;border-radius:26px;background:var(--glass);border:1px solid var(--edge);text-align:center}
 .card h2{margin:0 0 8px;font-size:19px;line-height:1.25;font-weight:600}
 .card p{margin:0;font-size:14px;line-height:1.45;color:var(--dim)}
 .card svg.i{width:34px;height:34px;color:var(--blue);margin-bottom:8px}
-.card[hidden],.disk[hidden],.card form[hidden],.big[hidden],.pill[hidden]{display:none}
+@media (max-height:720px){.card{padding:16px 18px}.card svg.i{display:none}.card h2{font-size:18px;margin-bottom:6px}.card .big{height:46px;margin-top:12px}}
+.card[hidden],.disk[hidden],.big[hidden],.pill[hidden]{display:none}
 .big{width:100%;height:52px;margin-top:16px;border-radius:18px;background:var(--blue);color:#0B1A33;font-size:16px;font-weight:600}
-.big:disabled{opacity:.5}
-.card .field{margin-top:16px;padding:6px}
-#pc{text-align:center;font-size:24px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;padding-left:.28em;font-variant-numeric:tabular-nums}
-.quiet{margin-top:12px;padding:8px 14px;font-size:14px;color:var(--blue)}
 /* How to keep the remote on the home screen; shown once. */
 #add{position:fixed;left:10px;right:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:24px;
   background:#161E36;border:1px solid var(--edge);box-shadow:0 24px 50px rgba(0,0,0,.6);animation:in .25s ease}
@@ -265,19 +262,12 @@ nav button[aria-selected=true] i{background:rgba(138,180,255,.22);color:var(--bl
       <button class="seg b" data-k="down" data-r="1"><svg class="i"><use href="#i-down"/></svg></button>
       <button class="core" id="ok" data-t="ok"></button>
     </div>
-    <div class="card" id="pair" hidden>
+    <div class="card" id="setup" hidden>
       <svg class="i" aria-hidden="true"><use href="#i-pair"/></svg>
-      <h2 data-t="pair_title"></h2>
-      <p id="pt" data-t="pair_text"></p>
-      <button class="big" id="ps" data-t="pair_show"></button>
-      <form id="pf" hidden>
-        <div class="field">
-          <input id="pc" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" data-a="pair_code" placeholder="••••••">
-        </div>
-        <button class="quiet" type="button" id="pr" data-t="pair_again"></button>
-      </form>
+      <h2 data-t="arrows_title"></h2>
+      <p id="st"></p>
+      <button class="big" id="sb" data-t="arrows_ask_button"></button>
     </div>
-    <div class="card" id="none" hidden><p data-t="no_arrows"></p></div>
     <div class="trio" id="trio">
       <button class="pill" data-k="back"><svg class="i"><use href="#i-back"/></svg><span data-t="back"></span></button>
       <button class="pill" data-k="home"><svg class="i"><use href="#i-home"/></svg><span data-t="home"></span></button>
@@ -374,7 +364,7 @@ const note=$('.link span');
 function online(ok,why){const was=document.body.classList.contains('off');document.body.classList.toggle('off',!ok);if(!ok)note.textContent=why||T.waiting;if(ok&&was)reload()}
 /* A TV that is off answers nothing at all: do not wait for it long */
 async function req(p,b,get,quiet){
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),p.startsWith('pair')?20000:quiet?2500:6000);
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),quiet?2500:6000);
   try{
     const r=await fetch(P+'/'+p,Object.assign({signal:c.signal,cache:'no-store'},get?{}:{method:'POST',body:b==null?'':String(b)}));
     if(r.status===404){online(false,T.gone);if(!quiet)say(T.gone,true);return null}
@@ -386,8 +376,9 @@ async function go(p,b,okText){const d=await req(p,b);if(d&&d.ok===false)say(d.te
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 
 /* Presses go one by one, in order. Held down, volume and arrows repeat as fast as the TV answers */
+const MOVES=['home','back','ok','input'];
 let line=Promise.resolve(),queued=0;
-function press(k){queued++;return line=line.then(()=>go('key',k)).finally(()=>queued--)}
+function press(k){queued++;return line=line.then(()=>go('key',k)).then(d=>{if(d&&(d.ok===false||MOVES.includes(k)))soon()}).finally(()=>queued--)}
 function hold(el,down,up){
   let on=false;
   const end=e=>{if(!on)return;on=false;el.classList.remove('on');up&&up(e.type==='pointerup')};
@@ -416,10 +407,20 @@ function take(d){
   if(d.v&&d.v!==V)return renew(d.v);
   awake=d.awake!==false;$('#pw').setAttribute('aria-label',awake?T.power:T.power_on);
   $('#inp').hidden=!d.inputs;$('#trio').classList.toggle('two',!d.inputs);
-  if(d.arrows===arrows)return;
-  arrows=d.arrows;$('#disk').hidden=arrows!=='ready';$('#pair').hidden=arrows!=='pair';$('#none').hidden=arrows!=='none';
+  arrive(d.arrows);
+}
+/* The arrows: ready, or what is missing. "ask": the TV can be asked; "asking": it waits for the
+   answer; "off": debugging is off and another app is in front */
+function arrive(a){
+  if(a===arrows)return;
+  if(arrows==='asking'&&a==='ready')say(T.arrows_done);
+  arrows=a;const on=a==='ready';
+  $('#disk').hidden=!on;$('#setup').hidden=on;$('#sb').hidden=a!=='ask';
+  if(!on)$('#st').textContent=T['arrows_'+a];
   offerHome();
 }
+/* After a button that can bring another app to the front */
+function soon(ms){clearTimeout(timer);timer=setTimeout(ask,ms||700)}
 /* PavlovTV was updated: the copy this phone keeps is old */
 async function renew(v){
   try{if(sessionStorage.getItem('pavlovtv-v')===v)return;sessionStorage.setItem('pavlovtv-v',v);
@@ -428,24 +429,8 @@ async function renew(v){
 document.addEventListener('visibilitychange',ask);
 window.addEventListener('online',ask);window.addEventListener('pageshow',ask);
 
-/* Pairing with the TV's own remote service: once */
-const ps=$('#ps'),pf=$('#pf'),pc=$('#pc');
-async function showCode(){
-  ps.disabled=true;const d=await go('pair','');ps.disabled=false;
-  if(!d||d.ok===false)return;
-  ps.hidden=true;pf.hidden=false;pc.value='';$('#pt').textContent=T.pair_code;pc.focus();
-}
-function pairStart(){ps.hidden=false;pf.hidden=true;$('#pt').textContent=T.pair_text}
-ps.onclick=()=>{buzz();showCode()};
-$('#pr').onclick=()=>{buzz();showCode()};
-pc.addEventListener('input',()=>{pc.value=pc.value.replace(/[^0-9a-f]/gi,'').toUpperCase().slice(0,6);if(pc.value.length===6)pf.requestSubmit?pf.requestSubmit():sendCode()});
-let sending=false;
-async function sendCode(){
-  if(sending||pc.value.length!==6)return;sending=true;
-  const d=await go('pair-code',pc.value);sending=false;
-  if(d&&d.ok!==false){pc.blur();say(T.pair_done);pairStart();ask()}else{pc.value='';pc.focus()}
-}
-pf.onsubmit=e=>{e.preventDefault();sendCode()};
+/* Arrows in other apps go through the TV's debugging, if the user wants that: the TV asks, once */
+$('#sb').onclick=async()=>{buzz();const d=await go('allow','');if(d&&d.ok!==false){arrive('asking');soon(1000)}};
 
 /* On the home screen it opens like an app. By the TV's name, if this phone can find it by name:
    the router may give the TV another address, the name stays */
@@ -455,7 +440,7 @@ if(!alone&&/^[0-9.]+$/.test(location.hostname)&&HOME){
   const i=new Image();i.onload=()=>location.replace(HOME);i.src=HOME+'/icon-180.png?'+Date.now();
 }
 function offerHome(){
-  if(alone||arrows==='pair'||seen('pavlovtv-add'))return;
+  if(alone||arrows!=='ready'||seen('pavlovtv-add'))return;
   $('#at').textContent=/iPhone|iPad|iPod/.test(navigator.userAgent)?T.add_iphone:T.add_android;$('#add').hidden=false;
 }
 $('#ax').onclick=()=>{$('#add').hidden=true;keep('pavlovtv-add','1')};

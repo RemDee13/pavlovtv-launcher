@@ -10,3 +10,6 @@
 -dontwarn com.google.re2j.**
 -dontwarn java.net.http.**
 -dontwarn org.jspecify.annotations.**
+
+# Started by name through the TV's debugging, not from the app's own code.
+-keep class io.github.remdee13.pavlovtv.net.KeyHelper { public static void main(java.lang.String[]); }
