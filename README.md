@@ -8,6 +8,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-B79CFF?style=flat-square&labelColor=0B1F3A" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-FFC46B?style=flat-square&labelColor=0B1F3A" alt="Android 8.0 or newer">
   <img src="https://img.shields.io/badge/Jetpack_Compose_for_TV-8AB4FF?style=flat-square&labelColor=0B1F3A&logo=jetpackcompose&logoColor=white" alt="Built with Jetpack Compose for TV">
+  <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
 <p align="center">
@@ -783,4 +784,6 @@ Weather, sea and air data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0
 <p align="center">
   <br>
   <sub>If PavlovTV made your TV a little calmer, a ⭐ helps other people find it.</sub>
+  <br><br>
+  <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" height="36" alt="Buy me a coffee"></a>
 </p>
