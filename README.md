@@ -1,256 +1,38 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="PavlovTV: a calm, ad-free open-source home screen for Android TV and Google TV">
+  <img src="./assets/readme/cover.webp" width="100%" alt="PavlovTV: a calm home screen for Android TV and Google TV, no ads. A TV on a dark wall shows the home screen with weather, world clock, news and app tiles over an autumn wallpaper">
 </p>
 
+<p align="center"><a href="https://github.com/RemDee13/pavlovtv-launcher/releases/latest/download/PavlovTV.apk"><img src="./assets/readme/download.png" width="50%" alt="Download PavlovTV, the APK for Android TV and Google TV"></a><a href="https://buymeacoffee.com/remdee13"><img src="./assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a></p>
+
+<h1 align="center">PavlovTV</h1>
+
 <p align="center">
-  <a href="https://github.com/RemDee13/pavlovtv-launcher/releases/latest"><img src="https://img.shields.io/github/v/release/RemDee13/pavlovtv-launcher?style=flat-square&label=release&labelColor=0B1F3A&color=8AB4FF" alt="Latest release"></a>
-  <a href="https://github.com/RemDee13/pavlovtv-launcher/releases"><img src="https://img.shields.io/github/downloads/RemDee13/pavlovtv-launcher/total?style=flat-square&label=downloads&labelColor=0B1F3A&color=1DE9B6" alt="Downloads"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-B79CFF?style=flat-square&labelColor=0B1F3A" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/Android-8.0%2B-FFC46B?style=flat-square&labelColor=0B1F3A" alt="Android 8.0 or newer">
-  <img src="https://img.shields.io/badge/Jetpack_Compose_for_TV-8AB4FF?style=flat-square&labelColor=0B1F3A&logo=jetpackcompose&logoColor=white" alt="Built with Jetpack Compose for TV">
-  <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+  <a href="https://github.com/RemDee13/pavlovtv-launcher/releases/latest"><img src="https://img.shields.io/github/v/release/RemDee13/pavlovtv-launcher?label=release&color=c4621f" alt="Latest release"></a>
+  <a href="https://github.com/RemDee13/pavlovtv-launcher/releases"><img src="https://img.shields.io/github/downloads/RemDee13/pavlovtv-launcher/total?label=downloads&color=c4621f" alt="Downloads"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-6b4430" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-6b4430" alt="Android 8.0 or newer">
+  <img src="https://img.shields.io/badge/Jetpack_Compose_for_TV-6b4430?logo=jetpackcompose&logoColor=white" alt="Built with Jetpack Compose for TV">
 </p>
 
-<p align="center">
-  <a href="https://github.com/RemDee13/pavlovtv-launcher/releases/latest/download/PavlovTV.apk"><img src="./assets/readme/download.svg" width="340" alt="Download the latest PavlovTV APK"></a>
-</p>
+<p align="center"><b>A calm, ad-free home screen for Android TV and Google TV.</b></p>
 
 <p align="center">
-  <a href="#-install-in-three-steps"><b>Install</b></a> ·
-  <a href="#-features"><b>Features</b></a> ·
-  <a href="#-gallery"><b>Gallery</b></a> ·
-  <a href="#-private-by-design"><b>Privacy</b></a> ·
-  <a href="#-faq"><b>FAQ</b></a> ·
-  <a href="#-build-from-source"><b>Build</b></a>
-</p>
-
-<br>
-
-<p align="center">
-  <img src="./assets/readme/showcase.webp" width="100%" alt="PavlovTV home screen on a TV with weather, world clock, news and app tiles, with the News settings page and the News screen behind it">
+  <a href="#gallery">Gallery</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#install-in-three-steps">Install</a> ·
+  <a href="#private-by-design">Privacy</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#build-from-source">Build</a>
 </p>
 
 **PavlovTV** is a free, open-source launcher (home screen) for Android TV and Google TV. It replaces the busy stock home screen with a quiet one: your apps, the weather with the sun and the moon, a world clock, exchange rates and the news, on top of any wallpaper you like. No sponsored rows, no ads, no account, no tracking.
 
-It is built for the remote from the first line of code, it fits in a 2 MB APK, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
+It is built for the remote from the first line of code, the APK is under 3 MB, and it comes in three looks: see-through **Liquid Glass**, smoky **Dark glass** for the evening, and calm **Solid** panels for those who don't like glass.
 
 > [!TIP]
 > **New in 0.9.1:** arrows and OK on the phone remote now work in PavlovTV with nothing to set up, and in other apps if you turn on the TV's debugging. [All changes](https://github.com/RemDee13/pavlovtv-launcher/releases/tag/v0.9.1)
 
-<br>
-
-## ✨ Features
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <img src="./assets/readme/icons/glass.svg" width="48" alt="Liquid Glass icon"><br>
-      <b>Liquid Glass, Dark glass or Solid</b><br>
-      Frosted panels with light on the edges, smoked glass, or opaque calm cards. One switch changes the whole UI.
-    </td>
-    <td width="33%" valign="top">
-      <img src="./assets/readme/icons/weather.svg" width="48" alt="Weather icon"><br>
-      <b>Weather on a live sky</b><br>
-      Feels like, humidity, wind and the chance of rain on a card that turns blue, orange or night-dark with the real sky.
-    </td>
-    <td width="33%" valign="top">
-      <img src="./assets/readme/icons/clock.svg" width="48" alt="World clock icon"><br>
-      <b>World clock</b><br>
-      Up to 10 cities, analog or digital, with the time difference, the next clock change and “tomorrow” hints.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/news.svg" width="48" alt="News icon"><br>
-      <b>News</b><br>
-      Pick ready topics or search for any subject, or add any site, YouTube channel or RSS feed.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/recs.svg" width="48" alt="Recommendations icon"><br>
-      <b>Recommendations</b><br>
-      “Continue watching” and app rows from YouTube, Plex and others. Keep all, some, or just one.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/wallpaper.svg" width="48" alt="Wallpaper icon"><br>
-      <b>Any wallpaper</b><br>
-      8 built-in gradients, Bing, Unsplash, Wikimedia, public-domain art, NASA, or a link.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/phone.svg" width="48" alt="Phone upload icon"><br>
-      <b>Photos from your phone</b><br>
-      Scan a QR code, pick photos, done. Or load them from TV storage or a USB drive.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/screensaver.svg" width="48" alt="Screensaver icon"><br>
-      <b>Screensaver</b><br>
-      A slideshow with slow zoom, the clock, the weather, your rates and today's events on a soft dark band.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/move.svg" width="48" alt="Move mode icon"><br>
-      <b>Move mode</b><br>
-      Pick up a tile and slide it along the row with ← →. Give it your own cover, or hide apps you never open.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/remote.svg" width="48" alt="Remote icon"><br>
-      <b>Made for the remote</b><br>
-      Focus always lands where you expect. Back returns you to the exact tile you left.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/languages.svg" width="48" alt="Languages icon"><br>
-      <b>Seven languages</b><br>
-      English, Русский, Español, Türkçe, Deutsch, Français, Português.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/code.svg" width="48" alt="Open source icon"><br>
-      <b>Open source</b><br>
-      GPL-3.0, Kotlin and Jetpack Compose for TV. Read it, fork it, improve it.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/rates.svg" width="48" alt="Rates icon"><br>
-      <b>Rates and stocks</b><br>
-      Currencies, crypto, gold and silver, any stock ticker. A 24-hour sparkline on home, full charts from 1 hour to 5 years.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/sun.svg" width="48" alt="Sun and moon icon"><br>
-      <b>Sun, moon and sea</b><br>
-      The sun on its arc by day, the moon phase by night. Sunrise, golden hour, tides, waves and air quality for each city.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/reader.svg" width="48" alt="Article reader icon"><br>
-      <b>Read on the TV</b><br>
-      Open a headline and read the article right on the big screen, or scan the QR code to finish it on your phone.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/inputs.svg" width="48" alt="TV inputs icon"><br>
-      <b>HDMI, AV and TV</b><br>
-      One press switches to the console, the set-top box or the tuner. Ports keep the names you gave them.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/heart.svg" width="48" alt="Heart icon"><br>
-      <b>Favorite wallpapers</b><br>
-      Save the picture you like with the heart, pick one of today's instead of a random one, or let favorites change daily.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/update.svg" width="48" alt="Update icon"><br>
-      <b>Updates itself</b><br>
-      A new version shows up as a button on home. One press, one confirmation, settings kept.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/voice.svg" width="48" alt="Voice search icon"><br>
-      <b>Voice search</b><br>
-      Say “YouTube”, “HDMI 2” or what you want to watch. Finds apps and inputs, or hands the words to YouTube and the TV's search.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/buttons.svg" width="48" alt="Remote buttons icon"><br>
-      <b>Your own remote buttons</b><br>
-      Put all apps, the news, the weather or rates on spare remote buttons. Works over other apps too, if you allow it.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/flip.svg" width="48" alt="Weather and time icon"><br>
-      <b>Weather ↔ time in one press</b><br>
-      OK on a city switches between its weather and its sun, moon and time. No trip to the end of the row.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/calendar.svg" width="48" alt="Calendar icon"><br>
-      <b>Calendar</b><br>
-      Today's date, the holidays of your cities' countries and the next events from your Google, Apple or Outlook calendar. OK opens the month.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/reminder.svg" width="48" alt="Reminder icon"><br>
-      <b>Reminders over any app</b><br>
-      A card on top of YouTube or anything else a few minutes before an event starts. Off until you turn it on.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/sleep.svg" width="48" alt="Sleep timer icon"><br>
-      <b>Sleep timer</b><br>
-      15 minutes to 2 hours. A warning a minute before, any button cancels, then the TV goes to sleep like with the power button.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/quick.svg" width="48" alt="Quick settings icon"><br>
-      <b>Quick settings</b><br>
-      The sleep timer and one press to Wi-Fi, remotes and Bluetooth, picture and sound, or the inputs.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/send.svg" width="48" alt="Send from phone icon"><br>
-      <b>Send from your phone</b><br>
-      Scan a QR code, paste a YouTube link or any page, and it opens on the TV. Words go to search, no typing with the remote.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/lock.svg" width="48" alt="Parental lock icon"><br>
-      <b>Parental PIN</b><br>
-      Chosen apps, and if you want the settings too, open only with a four-digit PIN.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/phoneremote.svg" width="48" alt="Phone remote icon"><br>
-      <b>Your phone as a remote</b><br>
-      Arrows, OK, volume, pause and power in any app, typing into search fields, your favorite apps. Keep it on your phone's home screen: it's ready when the TV is on.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/voicecmd.svg" width="48" alt="Voice commands icon"><br>
-      <b>Voice commands</b><br>
-      “HDMI 2”, “open YouTube”, “timer 10 minutes”, “weather”, “radio jazz”, “note: milk”. Anything else is still a search.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/timer.svg" width="48" alt="Kitchen timer icon"><br>
-      <b>Kitchen timer</b><br>
-      1 minute to an hour, or any time up to a day from the phone. The countdown sits in a corner over any app, then a card and three beeps when the time is up.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/wifi.svg" width="48" alt="Guest Wi-Fi icon"><br>
-      <b>Wi‑Fi for guests</b><br>
-      Enter your network once, from the phone or with the remote. Guests scan the QR code on the TV and they're in.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/notes.svg" width="48" alt="Notes icon"><br>
-      <b>Notes and shopping list</b><br>
-      Add from the phone, by voice or with the remote. A paste becomes one note per line; tick them off on the TV. Daily reminders, too: a card over any app at the same time every day.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/morning.svg" width="48" alt="Morning summary icon"><br>
-      <b>Morning summary</b><br>
-      The first time the TV comes on in the morning: weather, rain, today's events, rates and three headlines. Off until you turn it on.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <img src="./assets/readme/icons/profiles.svg" width="48" alt="Profiles icon"><br>
-      <b>Profiles</b><br>
-      One for you, one for your partner: each with its own app row, hidden apps, wallpaper, style and news. Switch in one press.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/screentime.svg" width="48" alt="Screen time icon"><br>
-      <b>Screen time</b><br>
-      How long each app was open, today and for each of the last 7 days. Read on the TV, kept nowhere.
-    </td>
-    <td valign="top">
-      <img src="./assets/readme/icons/radio.svg" width="48" alt="Radio icon"><br>
-      <b>Internet radio</b><br>
-      Thousands of stations by country, name or genre. Keep favorites, and leave it playing with the screensaver on.
-    </td>
-  </tr>
-</table>
-
-<br>
-
-## 🖼 Gallery
+## Gallery
 
 <table>
   <tr>
@@ -287,9 +69,206 @@ It is built for the remote from the first line of code, it fits in a 2 MB APK, a
   </tr>
 </table>
 
-<br>
+## Features
 
-## 🚀 Install in three steps
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/glass.svg" width="48" alt="Liquid Glass icon"><br>
+      <b>Liquid Glass, Dark glass or Solid</b><br>
+      Frosted panels with light on the edges, smoked glass, or opaque calm cards. One switch changes the whole UI.
+    </td>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/weather.svg" width="48" alt="Weather icon"><br>
+      <b>Weather on a live sky</b><br>
+      Feels like, humidity, wind and the chance of rain on a card that turns blue, orange or night-dark with the real sky.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/clock.svg" width="48" alt="World clock icon"><br>
+      <b>World clock</b><br>
+      Up to 10 cities, analog or digital, with the time difference, the next clock change and “tomorrow” hints.
+    </td>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/wallpaper.svg" width="48" alt="Wallpaper icon"><br>
+      <b>Any wallpaper</b><br>
+      8 built-in gradients, Bing, Unsplash, Wikimedia, public-domain art, NASA, or a link.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/news.svg" width="48" alt="News icon"><br>
+      <b>News</b><br>
+      Pick ready topics or search for any subject, or add any site, YouTube channel or RSS feed.
+    </td>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/recs.svg" width="48" alt="Recommendations icon"><br>
+      <b>Recommendations</b><br>
+      “Continue watching” and app rows from YouTube, Plex and others. Keep all, some, or just one.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/rates.svg" width="48" alt="Rates icon"><br>
+      <b>Rates and stocks</b><br>
+      Currencies, crypto, gold and silver, any stock ticker. A 24-hour sparkline on home, full charts from 1 hour to 5 years.
+    </td>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/phoneremote.svg" width="48" alt="Phone remote icon"><br>
+      <b>Your phone as a remote</b><br>
+      Arrows, OK, volume, pause and power in any app, typing into search fields, your favorite apps. Keep it on your phone's home screen: it's ready when the TV is on.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/voice.svg" width="48" alt="Voice search icon"><br>
+      <b>Voice search</b><br>
+      Say “YouTube”, “HDMI 2” or what you want to watch. Finds apps and inputs, or hands the words to YouTube and the TV's search.
+    </td>
+    <td width="50%" valign="top">
+      <img src="./assets/readme/icons/profiles.svg" width="48" alt="Profiles icon"><br>
+      <b>Profiles</b><br>
+      One for you, one for your partner: each with its own app row, hidden apps, wallpaper, style and news. Switch in one press.
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>And 26 more: calendar, timers, radio, notes, reminders, parental PIN</b></summary>
+
+### Home screen
+
+<table>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/sun.svg" width="32" alt="Sun and moon icon"></td>
+    <td><b>Sun, moon and sea</b><br>The sun on its arc by day, the moon phase by night. Sunrise, golden hour, tides, waves and air quality for each city.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/flip.svg" width="32" alt="Weather and time icon"></td>
+    <td><b>Weather ↔ time in one press</b><br>OK on a city switches between its weather and its sun, moon and time. No trip to the end of the row.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/reader.svg" width="32" alt="Article reader icon"></td>
+    <td><b>Read on the TV</b><br>Open a headline and read the article right on the big screen, or scan the QR code to finish it on your phone.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/calendar.svg" width="32" alt="Calendar icon"></td>
+    <td><b>Calendar</b><br>Today's date, the holidays of your cities' countries and the next events from your Google, Apple or Outlook calendar. OK opens the month.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/morning.svg" width="32" alt="Morning summary icon"></td>
+    <td><b>Morning summary</b><br>The first time the TV comes on in the morning: weather, rain, today's events, rates and three headlines. Off until you turn it on.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/move.svg" width="32" alt="Move mode icon"></td>
+    <td><b>Move mode</b><br>Pick up a tile and slide it along the row with ← →. Give it your own cover, or hide apps you never open.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/inputs.svg" width="32" alt="TV inputs icon"></td>
+    <td><b>HDMI, AV and TV</b><br>One press switches to the console, the set-top box or the tuner. Ports keep the names you gave them.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/quick.svg" width="32" alt="Quick settings icon"></td>
+    <td><b>Quick settings</b><br>The sleep timer and one press to Wi-Fi, remotes and Bluetooth, picture and sound, or the inputs.</td>
+  </tr>
+</table>
+
+### Pictures
+
+<table>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/phone.svg" width="32" alt="Phone upload icon"></td>
+    <td><b>Photos from your phone</b><br>Scan a QR code, pick photos, done. Or load them from TV storage or a USB drive.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/heart.svg" width="32" alt="Heart icon"></td>
+    <td><b>Favorite wallpapers</b><br>Save the picture you like with the heart, pick one of today's instead of a random one, or let favorites change daily.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/screensaver.svg" width="32" alt="Screensaver icon"></td>
+    <td><b>Screensaver</b><br>A slideshow with slow zoom, the clock, the weather, your rates and today's events on a soft dark band.</td>
+  </tr>
+</table>
+
+### Phone and voice
+
+<table>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/send.svg" width="32" alt="Send from phone icon"></td>
+    <td><b>Send from your phone</b><br>Scan a QR code, paste a YouTube link or any page, and it opens on the TV. Words go to search, no typing with the remote.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/voicecmd.svg" width="32" alt="Voice commands icon"></td>
+    <td><b>Voice commands</b><br>“HDMI 2”, “open YouTube”, “timer 10 minutes”, “weather”, “radio jazz”, “note: milk”. Anything else is still a search.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/wifi.svg" width="32" alt="Guest Wi-Fi icon"></td>
+    <td><b>Wi‑Fi for guests</b><br>Enter your network once, from the phone or with the remote. Guests scan the QR code on the TV and they're in.</td>
+  </tr>
+</table>
+
+### Every day
+
+<table>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/timer.svg" width="32" alt="Kitchen timer icon"></td>
+    <td><b>Kitchen timer</b><br>1 minute to an hour, or any time up to a day from the phone. The countdown sits in a corner over any app, then a card and three beeps when the time is up.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/sleep.svg" width="32" alt="Sleep timer icon"></td>
+    <td><b>Sleep timer</b><br>15 minutes to 2 hours. A warning a minute before, any button cancels, then the TV goes to sleep like with the power button.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/reminder.svg" width="32" alt="Reminder icon"></td>
+    <td><b>Reminders over any app</b><br>A card on top of YouTube or anything else a few minutes before an event starts. Off until you turn it on.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/notes.svg" width="32" alt="Notes icon"></td>
+    <td><b>Notes and shopping list</b><br>Add from the phone, by voice or with the remote. A paste becomes one note per line; tick them off on the TV. Daily reminders, too: a card over any app at the same time every day.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/radio.svg" width="32" alt="Radio icon"></td>
+    <td><b>Internet radio</b><br>Thousands of stations by country, name or genre. Keep favorites, and leave it playing with the screensaver on.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/screentime.svg" width="32" alt="Screen time icon"></td>
+    <td><b>Screen time</b><br>How long each app was open, today and for each of the last 7 days. Read on the TV, kept nowhere.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/lock.svg" width="32" alt="Parental lock icon"></td>
+    <td><b>Parental PIN</b><br>Chosen apps, and if you want the settings too, open only with a four-digit PIN.</td>
+  </tr>
+</table>
+
+### Under the hood
+
+<table>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/remote.svg" width="32" alt="Remote icon"></td>
+    <td><b>Made for the remote</b><br>Focus always lands where you expect. Back returns you to the exact tile you left.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/buttons.svg" width="32" alt="Remote buttons icon"></td>
+    <td><b>Your own remote buttons</b><br>Put all apps, the news, the weather or rates on spare remote buttons. Works over other apps too, if you allow it.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/languages.svg" width="32" alt="Languages icon"></td>
+    <td><b>Seven languages</b><br>English, Русский, Español, Türkçe, Deutsch, Français, Português.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/update.svg" width="32" alt="Update icon"></td>
+    <td><b>Updates itself</b><br>A new version shows up as a button on home. One press, one confirmation, settings kept.</td>
+  </tr>
+  <tr>
+    <td width="60"><img src="./assets/readme/icons/code.svg" width="32" alt="Open source icon"></td>
+    <td><b>Open source</b><br>GPL-3.0, Kotlin and Jetpack Compose for TV. Read it, fork it, improve it.</td>
+  </tr>
+</table>
+
+</details>
+
+## Install in three steps
 
 <p align="center">
   <img src="./assets/readme/install-steps.svg" width="100%" alt="Step 1: download the APK. Step 2: install it on the TV. Step 3: make PavlovTV the Home app">
@@ -378,9 +357,7 @@ adb shell pm grant io.github.remdee13.pavlovtv android.permission.READ_TV_LISTIN
 
 Android settings → Device preferences → Screensaver → **PavlovTV slideshow**.
 
-<br>
-
-## 🎮 Using it with the remote
+## Using it with the remote
 
 | Press | What happens |
 |---|---|
@@ -401,9 +378,7 @@ Android settings → Device preferences → Screensaver → **PavlovTV slideshow
 | Any button in the last minute of the sleep timer | Cancels it: the TV stays on |
 | **Back** in any screen | Returns to the exact tile you came from |
 
-<br>
-
-## <img src="./assets/readme/icons/privacy.svg" width="32" align="top" alt="Privacy icon"> Private by design
+## Private by design
 
 No ads, no analytics, no crash reporting, no account, no Google services. Your settings stay on the TV. PavlovTV talks only to the services you turn on, and only to get the data you see on screen:
 
@@ -439,13 +414,11 @@ Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions 
 
 **The parental PIN** is stored only as a salted hash on the TV and never goes into a settings backup.
 
-<br>
-
-## <img src="./assets/readme/icons/light.svg" width="32" align="top" alt="Lightweight icon"> Light on old TVs
+## Light on old TVs
 
 | | |
 |---|---|
-| APK size | **2 MB** |
+| APK size | **2.7 MB** |
 | Memory | about **95 MB** right after start, on a real 1 GB Android TV 11 set |
 | Cold start | about **1.3 s** on the same TV |
 | Minimum Android | **8.0** (API 26) |
@@ -453,9 +426,7 @@ Sunrise, sunset and the moon phase are worked out on the TV itself. Permissions 
 
 Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good part of it. PavlovTV keeps nothing running in the background: its services are the screensaver, which Android starts when the TV goes idle, the optional remote buttons service, which does nothing until you press a button you set, and the phone remote, if you turned it on, which waits for a phone.
 
-<br>
-
-## 🆚 PavlovTV vs. a typical stock home screen
+## PavlovTV vs. a typical stock home screen
 
 | | PavlovTV | Stock home (varies by TV) |
 |---|:---:|:---:|
@@ -471,9 +442,7 @@ Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good pa
 | Your own actions on remote buttons | ✅ | — |
 | Open source | ✅ GPL-3.0 | — |
 
-<br>
-
-## 🌄 Free wallpaper sources
+## Free wallpaper sources
 
 | Source | What you get | License |
 |---|---|---|
@@ -486,9 +455,7 @@ Many TV boxes ship with 1–2 GB of RAM and a stock launcher that eats a good pa
 | Favorites | Pictures you saved with the heart, photos from your phone over Wi-Fi or from a USB drive | Yours, or as the source allows |
 | Link | Any picture on the internet | Depends on the picture |
 
-<br>
-
-## 📺 Compatibility
+## Compatibility
 
 PavlovTV runs on Android TV and Google TV devices with Android 8.0 or newer: smart TVs, TV boxes, Chromecast with Google TV, NVIDIA Shield and similar.
 
@@ -497,9 +464,7 @@ Tested so far on a Toshiba smart TV (Hisense MT5867, Android TV 11, 1 GB of RAM,
 > [!IMPORTANT]
 > If you run PavlovTV on another TV or box, please [open an issue](https://github.com/RemDee13/pavlovtv-launcher/issues) with the model and what worked. It helps a lot.
 
-<br>
-
-## ❓ FAQ
+## FAQ
 
 <details>
 <summary><b>Is PavlovTV free?</b></summary>
@@ -574,7 +539,7 @@ Yes, on TVs (not on TV boxes). The **Inputs** row at the bottom of the home scre
 <details>
 <summary><b>How do I update PavlovTV?</b></summary>
 
-From 0.3.0 on, press **Update to …** at the top of the home screen when it appears, or check by hand in Settings → About. You can also install a newer APK over the old one in any of the ways from [Install](#-install-in-three-steps). Your settings, favorites and photos are kept either way.
+From 0.3.0 on, press **Update to …** at the top of the home screen when it appears, or check by hand in Settings → About. You can also install a newer APK over the old one in any of the ways from [Install](#install-in-three-steps). Your settings, favorites and photos are kept either way.
 
 </details>
 
@@ -667,7 +632,7 @@ This is optional: PavlovTV and the rest of the remote work without it.
 2. On the phone, with another app open on the TV, tap **Ask on the TV**.
 3. The TV asks whether to allow debugging. Tick **Always allow** and confirm with the TV's own remote.
 
-If the page still says that debugging is off, your TV does not open it to apps, and the arrows stay in PavlovTV only. On Android 13 and newer they work without debugging, once **PavlovTV buttons** is on. Android may ask again after a week without use. What this allows is described in [Private by design](#-private-by-design).
+If the page still says that debugging is off, your TV does not open it to apps, and the arrows stay in PavlovTV only. On Android 13 and newer they work without debugging, once **PavlovTV buttons** is on. Android may ask again after a week without use. What this allows is described in [Private by design](#private-by-design).
 </details>
 
 <details>
@@ -696,9 +661,7 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 
 </details>
 
-<br>
-
-## 🗺 Roadmap
+## Roadmap
 
 - [x] Home with favorites, all apps and recommendation rows
 - [x] Weather, world clock and news widgets
@@ -736,9 +699,7 @@ Settings → Appearance → Interface style → **Dark glass** for smoked, calme
 
 Have an idea? [Start a discussion or open an issue](https://github.com/RemDee13/pavlovtv-launcher/issues).
 
-<br>
-
-## 🛠 Build from source
+## Build from source
 
 You need JDK 17 and the Android SDK.
 
@@ -763,9 +724,7 @@ The same values can come from the `PAVLOVTV_STORE_FILE`, `PAVLOVTV_STORE_PASSWOR
 
 **Stack:** Kotlin 2.1, Jetpack Compose for TV (tv-material 1.0), Coil, OkHttp, kotlinx.serialization, DataStore, ZXing, jsoup.
 
-<br>
-
-## 🤝 Contributing
+## Contributing
 
 Bug reports, ideas and pull requests are welcome.
 
@@ -773,17 +732,14 @@ Bug reports, ideas and pull requests are welcome.
 - **Real-device reports.** Tell us your TV model and Android version, and what worked or didn't.
 - **Code.** Keep it light: PavlovTV has to run well on a TV with 1 GB of RAM.
 
-<br>
-
-## 📄 License and credits
+## License and credits
 
 PavlovTV is free software under the [GNU General Public License v3.0](./LICENSE).
 
 Weather, sea and air data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Public holidays by [Nager.Date](https://date.nager.at). Exchange rates by [ExchangeRate-API](https://www.exchangerate-api.com). Market data from Yahoo Finance and Binance, for information only, not investment advice. City search by Open-Meteo Geocoding and GeoNames. Artworks from the [Art Institute of Chicago](https://www.artic.edu) (CC0). Space photos from the [NASA Image and Video Library](https://images.nasa.gov). QR codes by [ZXing](https://github.com/zxing/zxing). Wallpapers shown in the screenshots are Bing, Unsplash and Wikimedia Commons pictures, © their respective owners.
 
-<p align="center">
-  <br>
-  <sub>If PavlovTV made your TV a little calmer, a ⭐ helps other people find it.</sub>
-  <br><br>
-  <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" height="36" alt="Buy me a coffee"></a>
-</p>
+## Support the project
+
+PavlovTV is free and has no ads. If it made your TV a little calmer, a star helps other people find it, and a coffee keeps it moving.
+
+<p align="center"><a href="https://github.com/RemDee13/pavlovtv-launcher/releases/latest/download/PavlovTV.apk"><img src="./assets/readme/download.png" width="50%" alt="Download PavlovTV, the APK for Android TV and Google TV"></a><a href="https://buymeacoffee.com/remdee13"><img src="./assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a></p>
