@@ -12,7 +12,7 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 coil = "2.7.0"
 okhttp = "5.5.1"
-zxing = "3.5.4"
+zxing = "3.6.0"
 jsoup = "1.24.1"
 
 [libraries]
